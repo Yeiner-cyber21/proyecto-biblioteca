@@ -6,7 +6,7 @@ Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
 
 La explicación completa está en el [README principal](../../README.md), secciones 14 y 15. La tabla "Lógica en la base de datos" está en la sección 15.
 
-**Entrega del Hito 4:** los scripts de [`postgres/scripts/hito4/`](../../postgres/scripts/hito4/) y [`postgres/init/03_programacion.sql`](../../postgres/init/03_programacion.sql), y la evidencia en [`hito4-evidencias.md`](hito4-evidencias.md).
+**Entrega del Hito 4:** [`postgres/scripts/programacion.sql`](../../postgres/scripts/programacion.sql), [`postgres/scripts/pruebas-programacion.sql`](../../postgres/scripts/pruebas-programacion.sql) y [`postgres/init/03_programacion.sql`](../../postgres/init/03_programacion.sql), y la evidencia en [`hito4-evidencias.md`](hito4-evidencias.md).
 
 ## Documentos de esta carpeta
 
@@ -18,7 +18,7 @@ La explicación completa está en el [README principal](../../README.md), seccio
 
 ## Scripts del Hito 4
 
-Están en [`postgres/scripts/hito4/`](../../postgres/scripts/hito4/):
+`programacion.sql` y `pruebas-programacion.sql` están en [`postgres/scripts/`](../../postgres/scripts/), las rutas que pide la entrega. Los demás, en [`postgres/scripts/hito4/`](../../postgres/scripts/hito4/):
 
 | Script | Qué hace |
 |---|---|
