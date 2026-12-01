@@ -6,12 +6,15 @@ Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
 
 La explicación completa está en el [README principal](../../README.md), secciones 14 y 15. La tabla "Lógica en la base de datos" está en la sección 15.
 
+**Entrega del Hito 4:** los scripts de [`postgres/scripts/hito4/`](../../postgres/scripts/hito4/) y [`postgres/init/03_programacion.sql`](../../postgres/init/03_programacion.sql), y la evidencia en [`hito4-evidencias.md`](hito4-evidencias.md).
+
 ## Documentos de esta carpeta
 
 | Archivo | Qué es |
 |---|---|
 | [`S22-taller-procedimientos-triggers.md`](S22-taller-procedimientos-triggers.md) | Taller S22, Parte A: resultados de las baterías y respuestas de A1 (b) y (d), A4 (b) y (d), A5, A6 (b) y el reto |
-| `capturas/` | Evidencia del Hito 4: las 4 escenas de `demo-hito4.sql` en el Docker del grupo (pendiente) |
+| [`hito4-evidencias.md`](hito4-evidencias.md) | **Evidencia del Hito 4**: las 4 capturas de la demo, la salida de las pruebas y la prueba del `init/` |
+| `capturas/` | `escena-1.png` a `escena-4.png`: las escenas de `demo-hito4.sql` en el Docker del grupo |
 
 ## Scripts del Hito 4
 

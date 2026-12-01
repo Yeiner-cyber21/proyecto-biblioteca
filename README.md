@@ -8,7 +8,7 @@
 | **Integrantes** | Eisin Yeiner Tobar Bravo · Giovanny Mora Segura |
 | **Hito 2** (entregado) | Esquema en PostgreSQL, carga masiva desde CSV (S14), los 4 reportes y el taller de consultas (S15/S16) |
 | **Hito 3** (entregado el 24/11/2026) | Documento de normalización, esquema actualizado en `postgres/init/` y migración `normalizacion.sql`; talleres S18, S19 y S20 (S17 a S20) |
-| **Hito 4** (en preparación, entrega el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
+| **Hito 4** (entregado el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
 | **Motor** | PostgreSQL 16 sobre el entorno Docker del curso (probado en Windows con PowerShell 5.1) |
 
 Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron.
@@ -121,6 +121,8 @@ proyecto-biblioteca/
     │   ├── S19-salida-psql.txt        ← taller S19: salida de psql del Docker del grupo
     │   └── S20-taller-desnormalizacion.md ← taller S20, Parte A: mediciones y respuestas A1 a A5
     ├── hito4/                         ← HITO 4
+    │   ├── hito4-evidencias.md        ← ENTREGA DEL HITO 4: las 4 capturas de la demo y las salidas de psql
+    │   ├── capturas/                  ← escena-1.png a escena-4.png (Docker del grupo)
     │   └── S22-taller-procedimientos-triggers.md ← taller S22, Parte A: respuestas
     ├── pendientes.md                  ← lo que falta (siguientes hitos)
     └── README-entorno-docker.md       ← README original del entorno del profesor
@@ -212,6 +214,7 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 24/11/2026 | **Commit de entrega del Hito 3** («Entrega hito 3») en `main`, como lo pidió el profesor, y archivo `.txt` con el link del repositorio subido al campus. |
 | 24/11/2026 | **Taller S22, Parte A (entregado en el campus)** y recorrido de la clase S21. Sobre el esquema `reservas` del profesor: 4 `CHECK`, acciones `ON DELETE`, 2 funciones, 2 procedimientos, 2 triggers (`BEFORE` de validación y `AFTER` con `WHEN`), cierre por conjunto y el reto `EXCLUDE`. Las baterías dieron lo esperado en el Docker del grupo. Scripts en `postgres/scripts/hito4/`; respuestas en `docs/hito4/S22-taller-procedimientos-triggers.md`. |
 | 25/11/2026 | **Hito 4 preparado.** `programacion.sql` (también en `init/03_programacion.sql`): 4 funciones, los procedimientos `registrar_prestamo` y `registrar_devolucion` y el trigger `prestamo_validar`, cada uno amarrado a una regla de las secciones 3.1 y 3.2 del documento del proyecto. `pruebas-programacion.sql`: 23 casos sobre `datos-prueba.sql`, todos con el resultado esperado. `datos-prueba.sql` pasa completo con el trigger activo, los reportes del S16 siguen en 9 de 9 y el `init/` corre limpio en una base vacía. Falta la evidencia (capturas de `demo-hito4.sql`). |
+| 30/11/2026 | **Entrega del Hito 4.** En el Docker del grupo: `programacion.sql` instalado, `datos-prueba.sql` con sus 30 préstamos pasando por el trigger, las pruebas con 15 errores (todos esperados) y la base de vuelta en 30, 20, 10 y 5, y el `init/` limpio en `prueba_init`. Las 4 capturas de la demo están en `docs/hito4/hito4-evidencias.md`: el procedimiento registra, el trigger rechaza la mora y el 4.º préstamo, y la devolución pone al día al lector. |
 
 ---
 
@@ -667,7 +670,7 @@ Archivo: [`postgres/scripts/hito4/programacion.sql`](postgres/scripts/hito4/prog
 | Procedimiento almacenado funcional | `registrar_prestamo` y `registrar_devolucion` en `programacion.sql`; sus casos en `pruebas-programacion.sql` |
 | Trigger con propósito real de negocio | `prestamo_validar`: reglas 3.2 del documento del proyecto; no intenta reaccionar al paso del tiempo |
 | `init/` actualizado | `03_programacion.sql`, probado en una base vacía (`prueba_init`) |
-| Evidencia de funcionamiento | [`demo-hito4.sql`](postgres/scripts/hito4/demo-hito4.sql): 4 escenas con consulta antes, operación y consulta después. **Pendiente: las capturas del Docker del grupo** |
+| Evidencia de funcionamiento | [`docs/hito4/hito4-evidencias.md`](docs/hito4/hito4-evidencias.md): las 4 capturas de [`demo-hito4.sql`](postgres/scripts/hito4/demo-hito4.sql) en el Docker del grupo (consulta antes, operación y consulta después), la salida completa de las pruebas y la prueba del `init/` |
 
 ---
 
