@@ -6,6 +6,8 @@ Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
 
 Todo se corrió en el **Docker del grupo** (PostgreSQL 16, Windows con PowerShell 5.1), con los datos del proyecto: las cargas CSV del Hito 2 y los 30 préstamos de `datos-prueba.sql` del S16. El contenedor usa la hora UTC: por eso las fechas dicen 01/12/2026. Lo que se programó y por qué está en el [README principal](../../README.md), sección 15.
 
+**Nota sobre las rutas:** estas corridas se hicieron con los scripts en `postgres/scripts/hito4/`. Después, `programacion.sql` y `pruebas-programacion.sql` se movieron, sin cambiar su código, a `postgres/scripts/`, las rutas que pide la entrega. Por eso las salidas copiadas abajo dicen `/scripts/hito4/…`.
+
 ## 1. La demo: el procedimiento y el trigger en acción
 
 Capturas de [`demo-hito4.sql`](../../postgres/scripts/hito4/demo-hito4.sql). Cada escena tiene **consulta antes, operación y consulta después**. La demo termina en `ROLLBACK`: no deja cambios en la base.
@@ -71,7 +73,7 @@ COMMIT
 
 ## 3. La batería de pruebas
 
-[`pruebas-programacion.sql`](../../postgres/scripts/hito4/pruebas-programacion.sql): 23 casos, al menos uno que pasa y uno que falla por regla. Salen **15 `ERROR`, todos en casos que deben fallar**, cada uno anunciado con `>> … debe fallar`. Todo corre dentro de `BEGIN … ROLLBACK`, y al final la base vuelve a 30, 20, 10 y 5.
+[`postgres/scripts/pruebas-programacion.sql`](../../postgres/scripts/pruebas-programacion.sql): 23 casos, al menos uno que pasa y uno que falla por regla. Salen **15 `ERROR`, todos en casos que deben fallar**, cada uno anunciado con `>> … debe fallar`. Todo corre dentro de `BEGIN … ROLLBACK`, y al final la base vuelve a 30, 20, 10 y 5.
 
 | Grupo | Pasan | Fallan, como debe ser |
 |---|---|---|

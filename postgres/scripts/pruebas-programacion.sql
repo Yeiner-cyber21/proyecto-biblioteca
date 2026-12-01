@@ -15,9 +15,9 @@
 --   Andrea (2000000001)      la bibliotecaria de prueba
 --
 -- Orden, el MISMO día (PowerShell, desde la carpeta del proyecto):
---   docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/programacion.sql
+--   docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
 --   docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/datos-prueba.sql
---   docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/pruebas-programacion.sql
+--   docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-programacion.sql
 --
 -- Una corrida muestra 15 ERROR, todos en casos que deben fallar.
 --

@@ -10,9 +10,9 @@
 -- Está en dos lugares, con el MISMO contenido:
 --   postgres/init/03_programacion.sql          (una base nueva nace con esto,
 --                                               después de 01_esquema y 02_carga)
---   postgres/scripts/hito4/programacion.sql    (para correrlo a mano)
+--   postgres/scripts/programacion.sql          (para correrlo a mano)
 -- En una base que ya existe (PowerShell, desde la carpeta del proyecto):
---   docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/programacion.sql
+--   docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
 --
 -- Re-ejecutable: CREATE OR REPLACE y DROP TRIGGER IF EXISTS. Si se vuelve a
 -- correr 01_esquema.sql (borra el esquema "biblioteca"), hay que correr este

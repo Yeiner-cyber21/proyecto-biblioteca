@@ -21,7 +21,7 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 |---|---|---|---|---|
 | **Hito 2**: esquema, carga desde CSV y los 4 reportes | S14 a S16 | [`postgres/scripts/hito2/`](postgres/scripts/hito2/) (taller S16 en [`taller-S16/`](postgres/scripts/hito2/taller-S16/)) y los CSV en [`postgres/scripts/datos/`](postgres/scripts/datos/) | [`docs/hito2/`](docs/hito2/): mapeo y criterios, evidencias y capturas | Secciones 4 a 9 |
 | **Hito 3**: normalización | S17 a S20 | [`postgres/scripts/hito3/`](postgres/scripts/hito3/) (talleres en [`taller-S18/`](postgres/scripts/hito3/taller-S18/), [`taller-S19/`](postgres/scripts/hito3/taller-S19/) y [`taller-S20/`](postgres/scripts/hito3/taller-S20/)) | [`docs/hito3/`](docs/hito3/): **documento de normalización**, evidencias y talleres S18, S19 y S20 | Secciones 10 a 13 |
-| **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
+| **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
 | Comunes | — | [`postgres/init/`](postgres/init/): el esquema y la lógica, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 16 |
 
 ## Contenido
@@ -70,9 +70,11 @@ proyecto-biblioteca/
 │   ├── init/                          ← se ejecuta SOLO, una vez, cuando la base está vacía
 │   │   ├── 01_esquema.sql             ← esquema "biblioteca" (biblioteca-v2 del S11, revisado en el Hito 3)
 │   │   ├── 02_carga.sql               ← esquema "carga": bitácora de rechazos y tablas de paso
-│   │   └── 03_programacion.sql        ← Hito 4: funciones, procedimientos y trigger (igual a hito4/programacion.sql)
+│   │   └── 03_programacion.sql        ← Hito 4: funciones, procedimientos y trigger (igual a scripts/programacion.sql)
 │   ├── scripts/                       ← se ejecutan a mano (dentro del contenedor: /scripts)
 │   │   ├── datos/                     ← 4 CSV semilla del curso + CSV propio del grupo
+│   │   ├── programacion.sql           ← HITO 4: funciones, procedimientos y trigger (ruta que pide la entrega)
+│   │   ├── pruebas-programacion.sql   ← HITO 4: un caso que pasa y uno que falla por regla
 │   │   ├── hito2/                     ← HITO 2 (S14 a S16)
 │   │   │   ├── carga-libros.sql       ← S14: carga de libros desde CSV, con bitácora
 │   │   │   ├── carga-lectores.sql     ← S14: carga de lectores desde CSV, con bitácora
@@ -96,8 +98,6 @@ proyecto-biblioteca/
 │   │   │       ├── S20-rendimiento.sql ← biblioteca "grande" para medir (script del profesor)
 │   │   │       └── a1-…a5-*.sql       ← Parte A: medir, indexar, desnormalizar (A1 a A5)
 │   │   └── hito4/                     ← HITO 4 (S21 y S22)
-│   │       ├── programacion.sql       ← Hito 4: funciones, procedimientos y trigger
-│   │       ├── pruebas-programacion.sql ← Hito 4: un caso que pasa y uno que falla por regla
 │   │       ├── demo-hito4.sql         ← Hito 4: las 4 escenas de la evidencia (capturas o video)
 │   │       ├── S21/
 │   │       │   ├── S21-biblioteca-programable.sql ← esquema de la clase (script del profesor)
@@ -176,9 +176,9 @@ docker compose exec postgres psql -U curso -d curso -f /scripts/hito3/parte-b-ev
 
 **6. Hito 4: la lógica en la base de datos** (sección 15). Una base creada desde cero con `init/` ya trae los procedimientos y el trigger (`03_programacion.sql`). En una base creada antes se instalan con el primer comando. Después se crean otra vez los préstamos de prueba (pasan por el trigger), se corre la batería de pruebas y, para la evidencia, la demo. Todo **el mismo día**:
 ```powershell
-docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/programacion.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/datos-prueba.sql
-docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/pruebas-programacion.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-programacion.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/demo-hito4.sql
 ```
 Las pruebas y la demo terminan en `ROLLBACK`: no dejan cambios. Los talleres S21 y S22 (esquemas `programable` y `reservas`) están en la sección 14.
@@ -638,7 +638,7 @@ Una corrida limpia muestra 18 `ERROR`, todos en las pruebas que deben fallar (ca
 
 ## 15. Lógica en la base de datos (Hito 4)
 
-Archivo: [`postgres/scripts/hito4/programacion.sql`](postgres/scripts/hito4/programacion.sql), con el mismo contenido en [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql), para que una base nueva nazca con él. Cada objeto tiene arriba un comentario con la regla que implementa. Los objetos viven en el esquema `biblioteca`.
+Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql), con el mismo contenido en [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql), para que una base nueva nazca con él. Cada objeto tiene arriba un comentario con la regla que implementa. Los objetos viven en el esquema `biblioteca`.
 
 | Objeto | Tipo | Tabla y evento | Regla que implementa (documento del proyecto) |
 |---|---|---|---|
@@ -658,7 +658,7 @@ Archivo: [`postgres/scripts/hito4/programacion.sql`](postgres/scripts/hito4/prog
 - **No hay trigger de mantenimiento:** en el Hito 3 no se desnormalizó nada, así que la disponibilidad y la mora se calculan y nunca se desactualizan.
 - **"Todo libro tiene al menos un autor" sigue en la carga:** el libro y su autor se insertan en sentencias distintas, así que la regla solo se puede revisar al final de la transacción (un trigger de restricción diferido). Queda fuera del alcance de este hito.
 
-**Pruebas** ([`pruebas-programacion.sql`](postgres/scripts/hito4/pruebas-programacion.sql)): 23 casos sobre los préstamos de `datos-prueba.sql`, al menos uno que pasa y uno que falla por regla. Probados en PostgreSQL 16, todos con el resultado esperado:
+**Pruebas** ([`postgres/scripts/pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql)): 23 casos sobre los préstamos de `datos-prueba.sql`, al menos uno que pasa y uno que falla por regla. Probados en PostgreSQL 16, todos con el resultado esperado:
 - **`registrar_prestamo`**: 4 pasan (incluida Isabella, cuyo préstamo vence hoy y por eso no está en mora). Fallan, con un mensaje claro cada uno: lector inexistente, quien registra no es bibliotecario, libro inexistente, mora (Juan David y Valentina), máximo (Camila), sin copias libres (Pedro Páramo agotado), lector inactivo y libro dado de baja.
 - **Trigger, con `INSERT` directos:** rechaza la mora, el 4.º préstamo y la copia en reparación. El `CONTEXT` del error muestra `validar_prestamo()`. Deja pasar un préstamo correcto sin fecha de vencimiento (le pone hoy + 14) y uno histórico ya devuelto.
 - **`registrar_devolucion`**: Juan David devuelve sus dos libros (13 y 6 días de retraso) y queda al día; entonces el préstamo sí pasa. Fallan devolver dos veces y un préstamo inexistente.
