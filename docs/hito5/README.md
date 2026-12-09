@@ -11,6 +11,8 @@ La explicación completa está en el [README principal](../../README.md), secci�
 | Archivo | Qué es |
 |---|---|
 | [`hito5-matriz-permisos.md`](hito5-matriz-permisos.md) | **La matriz de permisos**: una fila por objeto y una columna por rol, las decisiones que pide el S25 y los cambios frente a la primera versión |
+| [`hito5-evidencias.md`](hito5-evidencias.md) | **Evidencias del Hito 5**: capturas de la documentación y de la GUI con cada perfil, batería de permisos, colección de la API (78 de 78) y respaldo |
+| `capturas/` | Las 8 capturas del Docker del grupo |
 
 ## Dónde está el resto del Hito 5
 

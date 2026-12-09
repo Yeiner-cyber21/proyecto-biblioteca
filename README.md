@@ -9,7 +9,7 @@
 | **Hito 2** (entregado) | Esquema en PostgreSQL, carga masiva desde CSV (S14), los 4 reportes y el taller de consultas (S15/S16) |
 | **Hito 3** (entregado el 24/11/2026) | Documento de normalización, esquema actualizado en `postgres/init/` y migración `normalizacion.sql`; talleres S18, S19 y S20 (S17 a S20) |
 | **Hito 4** (entregado el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
-| **Hito 5** (listo para entregar el 10/12/2026) | Roles de PostgreSQL por perfil, API REST en Node.js con login bcrypt y documentación OpenAPI, colección de pruebas y la GUI de los 4 perfiles; laboratorios S25 y S26 |
+| **Hito 5** (entregado; fecha límite 10/12/2026) | Roles de PostgreSQL por perfil, API REST en Node.js con login bcrypt y documentación OpenAPI, colección de pruebas y la GUI de los 4 perfiles; laboratorios S25 y S26 |
 | **Motor** | PostgreSQL 16 sobre el entorno Docker del curso (probado en Windows con PowerShell 5.1) |
 
 Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron.
@@ -23,7 +23,7 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 | **Hito 2**: esquema, carga desde CSV y los 4 reportes | S14 a S16 | [`postgres/scripts/hito2/`](postgres/scripts/hito2/) (taller S16 en [`taller-S16/`](postgres/scripts/hito2/taller-S16/)) y los CSV en [`postgres/scripts/datos/`](postgres/scripts/datos/) | [`docs/hito2/`](docs/hito2/): mapeo y criterios, evidencias y capturas | Secciones 4 a 9 |
 | **Hito 3**: normalización | S17 a S20 | [`postgres/scripts/hito3/`](postgres/scripts/hito3/) (talleres en [`taller-S18/`](postgres/scripts/hito3/taller-S18/), [`taller-S19/`](postgres/scripts/hito3/taller-S19/) y [`taller-S20/`](postgres/scripts/hito3/taller-S20/)) | [`docs/hito3/`](docs/hito3/): **documento de normalización**, evidencias y talleres S18, S19 y S20 | Secciones 10 a 13 |
 | **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
-| **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** | Sección 16 |
+| **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** y evidencias con capturas | Sección 16 |
 | Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 17 |
 
 ## Contenido
@@ -146,7 +146,9 @@ proyecto-biblioteca/
     │   ├── capturas/                  ← escena-1.png a escena-4.png (Docker del grupo)
     │   └── S22-taller-procedimientos-triggers.md ← taller S22, Parte A: respuestas
     ├── hito5/                         ← HITO 5
-    │   └── hito5-matriz-permisos.md   ← la matriz de permisos y sus decisiones
+    │   ├── hito5-matriz-permisos.md   ← la matriz de permisos y sus decisiones
+    │   ├── hito5-evidencias.md        ← ENTREGA DEL HITO 5: capturas de /docs y de la GUI, y salidas de psql y de las pruebas
+    │   └── capturas/                  ← 01-documentacion-openapi.png a 08-auditor-reportes.png
     ├── pendientes.md                  ← lo que falta (siguientes hitos)
     └── README-entorno-docker.md       ← README original del entorno del profesor
 ```
@@ -253,6 +255,7 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 30/11/2026 | **Entrega del Hito 4.** En el Docker del grupo: `programacion.sql` instalado, `datos-prueba.sql` con sus 30 préstamos pasando por el trigger, las pruebas con 15 errores (todos esperados) y la base de vuelta en 30, 20, 10 y 5, y el `init/` limpio en `prueba_init`. Las 4 capturas de la demo están en `docs/hito4/hito4-evidencias.md`: el procedimiento registra, el trigger rechaza la mora y el 4.º préstamo, y la devolución pone al día al lector. |
 | 04/12/2026 | **Hito 5, primera versión de los roles** (Giovanny): `roles.sql` con cinco roles `g9_*` sin superusuario, `REVOKE` a `PUBLIC`, los procedimientos del Hito 4 como `SECURITY DEFINER` y `pruebas-permisos.sql`; copia en `init/04_roles.sql`. |
 | 09/12/2026 | **Hito 5 completo.** Matriz de permisos revisada contra la sección 4 del documento del proyecto (`docs/hito5/hito5-matriz-permisos.md`): el bibliotecario ya no ve reportes y gestiona lectores; el administrador solo maneja cuentas de bibliotecario y auditor; el rol del login (`g9_autenticador`) solo lee un hash. `objetos-api.sql` (vistas y rutinas `SECURITY DEFINER`) y `roles.sql` en `init/` como `04_` y `05_`, porque la versión anterior fallaba en una base vacía. API REST en `node/proyecto/` (Express 5.1, un pool por rol, login con bcrypt, OpenAPI en `/docs`), colección `pruebas.http` y `probar-api.js` (78 de 78), GUI de los 4 perfiles y respaldo con `pg_dump`/`pg_restore` comprobado en una base `copia`. Probado en el entorno Docker del curso con Node.js 26 y una base vacía. |
+| 09/12/2026 | **Hito 5 corrido en el Docker del grupo.** `objetos-api.sql` y `roles.sql` sobre la base del grupo, la batería de permisos con sus 21 rechazos esperados, la API arrancando con Node.js 26 y los 5 roles, la colección `probar-api.js` con 78 de 78, el respaldo restaurado en `copia` con los mismos conteos y permisos, y las capturas de `/docs` y de la GUI con los 4 perfiles. Todo en `docs/hito5/hito5-evidencias.md`. Se corrigió un detalle de la GUI: al cerrar sesión seguía visible el nombre del usuario. |
 
 ---
 
@@ -714,7 +717,7 @@ Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql
 
 ## 16. Hito 5: roles, permisos y API REST
 
-**Entrega:** jueves 10/12/2026 (el profesor la movió del martes 8, festivo). La rúbrica (documento del proyecto, sección 9) tiene 10 puntos en 5 criterios. Lo que se entrega (sección 8): **la API corriendo sobre el entorno Docker, una colección de pruebas y la documentación OpenAPI accesible**.
+**Entrega:** jueves 10/12/2026 (el profesor la movió del martes 8, festivo). **Evidencias:** [`docs/hito5/hito5-evidencias.md`](docs/hito5/hito5-evidencias.md), con las capturas de la documentación y de la GUI con cada perfil, y las salidas del Docker del grupo. La rúbrica (documento del proyecto, sección 9) tiene 10 puntos en 5 criterios. Lo que se entrega (sección 8): **la API corriendo sobre el entorno Docker, una colección de pruebas y la documentación OpenAPI accesible**.
 
 ### 16.1 Roles y permisos (S25, parte B)
 
@@ -732,7 +735,7 @@ Archivos:
 - [`objetos-api.sql`](postgres/scripts/objetos-api.sql): las vistas de los 4 reportes y de la API, y las rutinas `SECURITY DEFINER` (login, historial, libros, lectores, cuentas).
 - [`roles.sql`](postgres/scripts/roles.sql): los roles y la matriz.
 - Los dos van también en `init/` como `04_objetos_api.sql` y `05_roles.sql`, con el mismo contenido.
-- [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql): para cada rol, entre 2 y 7 operaciones que deben pasar y que deben fallar, incluido el trigger del Hito 4 disparado por el bibliotecario. Una corrida muestra **21 `ERROR`, todos esperados**: 19 son `permission denied` y 2 son reglas de negocio.
+- [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql): para cada rol, entre 2 y 7 operaciones que deben pasar y que deben fallar, incluido el trigger del Hito 4 disparado por el bibliotecario. Una corrida muestra **21 `ERROR`, todos esperados**: 18 son `permission denied` y 3 son reglas de negocio (la mora, "al menos un autor" y "el administrador no crea administradores").
 
 Dos detalles que se aprendieron aquí:
 - **Los roles son del servidor.** `roles.sql` no los borra: los crea si no existen y les quita con `DROP OWNED BY` los permisos de la base donde corre. Así se puede volver a correr, y también en `prueba_init`, aunque los roles ya tengan permisos en `curso`.
@@ -801,6 +804,7 @@ Los conteos de `curso` y `copia` deben coincidir, también los de los permisos. 
 | La API cubre el CRUD principal | `node/proyecto/src/rutas/`; `pruebas.http` y `probar-api.js` |
 | Documentación OpenAPI completa y accesible | `http://localhost:3000/docs` y `/openapi.json` |
 | Toda comunicación pasa por la API | La GUI (`public/`) solo hace `fetch` a la API; nunca tiene credenciales de la base |
+| Evidencia en el Docker del grupo | [`docs/hito5/hito5-evidencias.md`](docs/hito5/hito5-evidencias.md): 8 capturas, la batería de permisos (21 rechazos esperados), la colección de la API (78 de 78) y el respaldo restaurado |
 
 ---
 
