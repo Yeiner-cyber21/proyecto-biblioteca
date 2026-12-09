@@ -18,3 +18,5 @@ node/proyecto/*
 # Datos locales de pgAdmin: base de datos y sesiones
 pgadmin/data/*
 !pgadmin/data/.gitkeep
+# Respaldos de PostgreSQL (Hito 5)
+postgres/backups/*.dump

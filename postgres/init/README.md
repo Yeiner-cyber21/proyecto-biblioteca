@@ -1,29 +1,32 @@
 # `postgres/init/`
 
-Scripts SQL (o `.sh`) que Postgres ejecuta **una sola vez**, en orden
-alfabético, **solo si `postgres/data/` está vacía** (es decir, la primera vez
-que se crea la base, o después de borrarla para empezar de cero).
+Scripts SQL que PostgreSQL ejecuta automáticamente **una sola vez**, en orden alfabético, cuando se inicializa un volumen de datos vacío.
 
-Convención de nombres: prefijo numérico de dos dígitos para controlar el
-orden.
+## Orden de ejecución
 
+```text
+01_esquema.sql       -- Creación del esquema, tablas y restricciones.
+02_carga.sql         -- Carga de datos iniciales.
+03_programacion.sql  -- Funciones, procedimientos y triggers.
+04_roles.sql         -- Creación de roles, seguridad y permisos.
 ```
-01_esquema.sql   -- CREATE TABLE, constraints, etc.
-02_datos.sql     -- INSERT de datos semilla
-```
 
-## Cómo cambiar de práctica
+## Consideraciones
 
-Como estos scripts solo corren con la base vacía, para pasar de una práctica
-a otra (nuevo esquema) hay que reiniciar los datos:
+- Los archivos utilizan prefijos numéricos para garantizar el orden de ejecución.
+- `04_roles.sql` debe ejecutarse después de crear las tablas, cargar los datos y definir las funciones y procedimientos.
+- La extensión `pgcrypto` se instala desde `01_esquema.sql`.
+- Los roles de aplicación se crean con privilegios limitados y contraseñas de desarrollo.
+- Estos scripts no se ejecutan nuevamente cuando el volumen ya contiene datos.
+
+## Cómo agregar cambios a una base de datos existente
+
+Si necesitas aplicar modificaciones sobre una base de datos que ya está funcionando, ejecuta el script correspondiente manualmente.
+
+Por ejemplo, para actualizar los roles:
 
 ```bash
-docker compose down
-rm -rf ../data/*      # o: sudo rm -rf ../data/* si da permiso denegado
-# reemplaza aquí los .sql por los de la nueva práctica
-docker compose up -d postgres
+docker exec -i curso_postgres psql -U curso -d curso -v ON_ERROR_STOP=1 < postgres/scripts/roles.sql
 ```
 
-Si en cambio solo quieres **agregar** tablas o datos sin perder lo que ya
-hay, no uses esta carpeta — corre el script a mano contra la base ya viva
-(ver `../scripts/README.md`).
+**Importante:** no elimines el volumen de PostgreSQL para aplicar cambios de roles, porque podrías perder los datos existentes.
