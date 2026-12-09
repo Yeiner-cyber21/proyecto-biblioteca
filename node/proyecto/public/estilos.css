@@ -16,6 +16,11 @@
 
 * { box-sizing: border-box; }
 
+/* Lo que tiene el atributo hidden no se muestra, aunque su clase le dé otro
+   display (por ejemplo .usuario es flex): sin esto, el nombre de quien cerró
+   sesión seguía visible en la barra. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
