@@ -1,0 +1,26 @@
+{
+  "name": "api-biblioteca-grupo9",
+  "version": "1.0.0",
+  "description": "API REST del proyecto Biblioteca (750006C Bases de Datos, Univalle, Grupo 9): Node.js + Express sobre el esquema biblioteca de PostgreSQL",
+  "type": "module",
+  "private": true,
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon --legacy-watch --watch src src/app.js",
+    "pruebas": "node probar-api.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@scalar/express-api-reference": "0.9.20",
+    "bcryptjs": "3.0.2",
+    "express": "5.1.0",
+    "pg": "8.16.3",
+    "swagger-jsdoc": "6.2.8"
+  },
+  "devDependencies": {
+    "nodemon": "3.1.11"
+  }
+}

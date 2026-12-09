@@ -14,8 +14,8 @@ El código, la documentación y las evidencias del taller S16 están completos (
 - [x] Correr la Parte A en Docker: 11 de 11.
 - [x] Capturas de S16 en `docs/hito2/capturas/paso8-*.png`.
 - [x] Hacer `git push` a la rama `main`.
-- [ ] Invitar al profesor como colaborador del repositorio privado (*Settings → Collaborators*). Sin eso, no puede ver el repositorio.
-- [ ] Subir al campus un `.txt` con el enlace del repositorio.
+- [x] El repositorio es público desde el Hito 3: el profesor lo ve sin invitación.
+- [x] Los `.txt` con el enlace del repositorio se suben al campus en cada entrega.
 
 ## Opcional (no suma a la rúbrica)
 
@@ -29,4 +29,5 @@ El código, la documentación y las evidencias del taller S16 están completos (
 |---|---|
 | **Hito 3** | **Entregado el 24/11/2026** con el commit «Entrega hito 3» en `main` y el link del repositorio en el campus. Contenido: `docs/hito3/hito3-documento-normalizacion.md`, `postgres/init/` actualizado, `postgres/scripts/hito3/normalizacion.sql` y los reportes del S16 sobre el esquema nuevo (`docs/hito3/hito3-evidencias.md`). |
 | **Hito 4** | **Entregado el 30/11/2026.** `postgres/scripts/programacion.sql`, `postgres/scripts/pruebas-programacion.sql` y `postgres/init/03_programacion.sql`; demo y talleres en `postgres/scripts/hito4/`; sección 15 del README ("Lógica en la base de datos"); evidencia con las 4 capturas en `docs/hito4/hito4-evidencias.md`. Fuera de alcance, documentado: "todo libro con al menos un autor" (lo garantiza la carga). |
-| **Hito 5** | Roles de PostgreSQL con privilegios mínimos, API REST en Node.js y login con contraseñas bcrypt. La API puede leer los reportes de las 4 vistas que ya crea `reportes.sql` (por ejemplo, `biblioteca.reporte_prestamos_mora` para la lista con el botón "Enviar notificación"). |
+| **Hito 5** | **Listo para entregar el jueves 10/12/2026.** Roles y permisos (`roles.sql`, `pruebas-permisos.sql`, `objetos-api.sql`, `init/04_` y `05_`), matriz en `docs/hito5/hito5-matriz-permisos.md`, API REST en `node/proyecto/` con login bcrypt, OpenAPI en `/docs`, `pruebas.http` y `probar-api.js` (78 de 78), GUI de los 4 perfiles y respaldo probado. **Falta:** correrlo en el Docker del grupo, guardar las salidas y las capturas de `/docs` y de la GUI como evidencia, el commit de entrega y el `.txt` en el campus. |
+| **Hito 6** | Integración y sustentación (S28 y S29): la GUI ya cubre los 4 perfiles (README, sección 16.3). Falta repasar el README como guía de instalación desde cero, preparar la demo de punta a punta y que los dos integrantes puedan explicar cualquier parte (la nota tiene un componente individual). |

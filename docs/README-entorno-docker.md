@@ -12,7 +12,13 @@ todo en `localhost`, sin TLS).
 |---|---|---|---|
 | `postgres` | `postgres:16` | El motor relacional del curso | `localhost:5432` |
 | `pgadmin` | `dpage/pgadmin4` | Administración gráfica de Postgres | `localhost:5050` |
-| `node` | `node:20-alpine` | Corre el proyecto Node.js de la práctica/proyecto | `localhost:3000` |
+| `node` | `node:26-alpine` | Corre el proyecto Node.js de la práctica/proyecto | `localhost:3000` |
+
+**¿Podman en vez de Docker?** Funciona igual: donde las guías dicen
+`docker compose …`, usa `podman compose …` (o `podman-compose …`), con la
+máquina de Podman encendida (`podman machine start`). Todo el material del
+módulo 7 (scripts, API de ejemplo, respaldos con `exec -T`) está probado con
+Podman.
 
 ## Estructura (lo único que necesitas tocar)
 

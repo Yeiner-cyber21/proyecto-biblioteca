@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biblioteca · Grupo 9</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!--
+    GUI del proyecto Biblioteca · Grupo 9 (750006C Bases de Datos, Univalle).
+    Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
+
+    La sirve la misma API (carpeta public/), así que está en el mismo origen y
+    no necesita CORS. NO tiene credenciales de la base de datos: todo lo hace
+    con fetch() a la API (documento del proyecto, sección 6.4). Mostrar u
+    ocultar opciones según el perfil es comodidad, no seguridad: la seguridad
+    está en la API (requiere) y en la base (roles g9_*).
+  -->
+  <header class="barra">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">B9</span>
+      <div>
+        <h1>Biblioteca</h1>
+        <p class="sub">Grupo 9 · Bases de Datos · Univalle</p>
+      </div>
+    </div>
+    <div id="usuario" class="usuario" hidden>
+      <span id="nombre-usuario"></span>
+      <span id="perfil-usuario" class="etiqueta"></span>
+      <button id="salir" class="boton secundario">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+  <main>
+    <!-- Login: la misma página para los cuatro perfiles -->
+    <section id="vista-login" class="tarjeta login" hidden>
+      <h2>Iniciar sesión</h2>
+      <form id="form-login">
+        <label>Correo
+          <input name="correo" type="email" autocomplete="username" required>
+        </label>
+        <label>Contraseña
+          <input name="contrasena" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="boton" type="submit">Entrar</button>
+      </form>
+      <details class="ayuda">
+        <summary>Cuentas de prueba</summary>
+        <p>La contraseña inicial es el documento.</p>
+        <ul>
+          <li><b>Lector:</b> mariana.gomez@correo-ejemplo.edu.co · 1000000001</li>
+          <li><b>Bibliotecario:</b> andrea.castillo@biblioteca-ejemplo.edu.co · 2000000001</li>
+          <li><b>Administrador:</b> jorge.ramirez@biblioteca-ejemplo.edu.co · 3000000001</li>
+          <li><b>Auditor:</b> lucia.mendoza@biblioteca-ejemplo.edu.co · 4000000001</li>
+        </ul>
+      </details>
+      <p class="nota">Documentación de la API: <a href="/docs">/docs</a></p>
+    </section>
+
+    <!-- Aplicación: pestañas según el perfil -->
+    <section id="vista-app" hidden>
+      <nav id="pestanas" class="pestanas" aria-label="Secciones"></nav>
+      <div id="contenido"></div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    GUI de práctica: toda operación pasa por la API REST · <a href="/docs">Documentación OpenAPI</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

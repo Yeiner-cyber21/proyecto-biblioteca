@@ -1,32 +1,36 @@
 # `postgres/init/`
 
-Scripts SQL que PostgreSQL ejecuta automáticamente **una sola vez**, en orden alfabético, cuando se inicializa un volumen de datos vacío.
+Scripts SQL que PostgreSQL ejecuta automáticamente **una sola vez**, en orden alfabético, cuando se inicializa un volumen de datos vacío (la carpeta `postgres/data/pgdata` no existe).
 
 ## Orden de ejecución
 
 ```text
-01_esquema.sql       -- Creación del esquema, tablas y restricciones.
-02_carga.sql         -- Carga de datos iniciales.
-03_programacion.sql  -- Funciones, procedimientos y triggers.
-04_roles.sql         -- Creación de roles, seguridad y permisos.
+01_esquema.sql       -- Esquema "biblioteca": tablas y restricciones (Hito 2, revisado en el Hito 3).
+02_carga.sql         -- Esquema "carga": bitácora de rechazos y tablas de paso de la carga CSV (S14).
+                     -- No carga datos: los datos se cargan después, a mano (README, sección 2).
+03_programacion.sql  -- Funciones, procedimientos y trigger del Hito 4 (igual a scripts/programacion.sql).
+04_objetos_api.sql   -- Hito 5: vistas de los 4 reportes y de la API, y rutinas SECURITY DEFINER
+                     -- que usa la API (igual a scripts/objetos-api.sql).
+05_roles.sql         -- Hito 5: roles g9_* y permisos por perfil (igual a scripts/roles.sql).
 ```
 
 ## Consideraciones
 
-- Los archivos utilizan prefijos numéricos para garantizar el orden de ejecución.
-- `04_roles.sql` debe ejecutarse después de crear las tablas, cargar los datos y definir las funciones y procedimientos.
+- Los prefijos numéricos garantizan el orden: cada archivo usa objetos de los anteriores. `05_roles.sql` da permisos sobre las vistas y rutinas de `04_objetos_api.sql`, así que tiene que ir después.
+- Ninguno usa meta-comandos de `psql`, así que también se pueden pegar en el Query Tool de pgAdmin.
 - La extensión `pgcrypto` se instala desde `01_esquema.sql`.
-- Los roles de aplicación se crean con privilegios limitados y contraseñas de desarrollo.
-- Estos scripts no se ejecutan nuevamente cuando el volumen ya contiene datos.
+- Los roles de la aplicación no son superusuarios ni dueños de las tablas, y tienen contraseñas de desarrollo documentadas en el README principal (sección 16).
+- Los roles son del **servidor**, no de una base: `05_roles.sql` no los borra, los crea si no existen y les quita con `DROP OWNED BY` los permisos que tuvieran en la base donde corre. Por eso se puede correr en una base aparte (`prueba_init`) aunque los roles ya tengan permisos en `curso`.
+- Estos scripts no se ejecutan otra vez cuando el volumen ya contiene datos.
 
-## Cómo agregar cambios a una base de datos existente
+## Cómo aplicar cambios a una base que ya existe
 
-Si necesitas aplicar modificaciones sobre una base de datos que ya está funcionando, ejecuta el script correspondiente manualmente.
+Se corren a mano las copias de `postgres/scripts/`, en el mismo orden (desde la carpeta del proyecto, en PowerShell):
 
-Por ejemplo, para actualizar los roles:
-
-```bash
-docker exec -i curso_postgres psql -U curso -d curso -v ON_ERROR_STOP=1 < postgres/scripts/roles.sql
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/objetos-api.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql
 ```
 
-**Importante:** no elimines el volumen de PostgreSQL para aplicar cambios de roles, porque podrías perder los datos existentes.
+**Importante:** no borres `postgres/data/pgdata` solo para aplicar cambios de roles: perderías los datos cargados.

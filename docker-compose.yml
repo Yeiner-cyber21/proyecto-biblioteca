@@ -68,7 +68,7 @@ services:
         condition: service_healthy
 
   node:
-    image: node:20-alpine
+    image: node:26-alpine
     container_name: curso_node
     restart: unless-stopped
     working_dir: /usr/src/app

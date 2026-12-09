@@ -9,6 +9,7 @@
 | **Hito 2** (entregado) | Esquema en PostgreSQL, carga masiva desde CSV (S14), los 4 reportes y el taller de consultas (S15/S16) |
 | **Hito 3** (entregado el 24/11/2026) | Documento de normalización, esquema actualizado en `postgres/init/` y migración `normalizacion.sql`; talleres S18, S19 y S20 (S17 a S20) |
 | **Hito 4** (entregado el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
+| **Hito 5** (listo para entregar el 10/12/2026) | Roles de PostgreSQL por perfil, API REST en Node.js con login bcrypt y documentación OpenAPI, colección de pruebas y la GUI de los 4 perfiles; laboratorios S25 y S26 |
 | **Motor** | PostgreSQL 16 sobre el entorno Docker del curso (probado en Windows con PowerShell 5.1) |
 
 Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron.
@@ -22,7 +23,8 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 | **Hito 2**: esquema, carga desde CSV y los 4 reportes | S14 a S16 | [`postgres/scripts/hito2/`](postgres/scripts/hito2/) (taller S16 en [`taller-S16/`](postgres/scripts/hito2/taller-S16/)) y los CSV en [`postgres/scripts/datos/`](postgres/scripts/datos/) | [`docs/hito2/`](docs/hito2/): mapeo y criterios, evidencias y capturas | Secciones 4 a 9 |
 | **Hito 3**: normalización | S17 a S20 | [`postgres/scripts/hito3/`](postgres/scripts/hito3/) (talleres en [`taller-S18/`](postgres/scripts/hito3/taller-S18/), [`taller-S19/`](postgres/scripts/hito3/taller-S19/) y [`taller-S20/`](postgres/scripts/hito3/taller-S20/)) | [`docs/hito3/`](docs/hito3/): **documento de normalización**, evidencias y talleres S18, S19 y S20 | Secciones 10 a 13 |
 | **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
-| Comunes | — | [`postgres/init/`](postgres/init/): el esquema y la lógica, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 16 |
+| **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** | Sección 16 |
+| Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 17 |
 
 ## Contenido
 
@@ -52,15 +54,19 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 14. [Talleres S21 y S22: funciones, procedimientos y triggers](#14-talleres-s21-y-s22-funciones-procedimientos-y-triggers)
 15. [Lógica en la base de datos (Hito 4)](#15-lógica-en-la-base-de-datos-hito-4)
 
+**Hito 5 (S24 a S26)**
+
+16. [Hito 5: roles, permisos y API REST](#16-hito-5-roles-permisos-y-api-rest)
+
 **Cierre**
 
-16. [Lecciones aprendidas](#16-lecciones-aprendidas)
+17. [Lecciones aprendidas](#17-lecciones-aprendidas)
 
 ---
 
 ## 1. Estructura del repositorio
 
-La estructura parte del entorno Docker entregado por el profesor (`entorno-docker`), sin cambios en `docker-compose.yml`. Los scripts siguen dentro de `postgres/scripts/`, porque es la carpeta que Docker ve como `/scripts`; adentro están separados por hito. Los scripts del profesor (`S16-tienda.sql`, `S18-automotriz.sql`, `S19-esquemas.sql`, `S20-rendimiento.sql`, `S21-biblioteca-programable.sql` y `S22-reservas.sql`) están sin cambios.
+La estructura parte del entorno Docker entregado por el profesor (`entorno-docker`), sin cambios en `docker-compose.yml`. Los scripts siguen dentro de `postgres/scripts/`, porque es la carpeta que Docker ve como `/scripts`; adentro están separados por hito. Los scripts del profesor (`S16-tienda.sql`, `S18-automotriz.sql`, `S19-esquemas.sql`, `S20-rendimiento.sql`, `S21-biblioteca-programable.sql` y `S22-reservas.sql`) están sin cambios. Desde el Hito 5, `docker-compose.yml` es la versión que actualizó el profesor (Node.js 26) y `node/proyecto/` sí se versiona: es la API del grupo.
 
 ```
 proyecto-biblioteca/
@@ -70,11 +76,16 @@ proyecto-biblioteca/
 │   ├── init/                          ← se ejecuta SOLO, una vez, cuando la base está vacía
 │   │   ├── 01_esquema.sql             ← esquema "biblioteca" (biblioteca-v2 del S11, revisado en el Hito 3)
 │   │   ├── 02_carga.sql               ← esquema "carga": bitácora de rechazos y tablas de paso
-│   │   └── 03_programacion.sql        ← Hito 4: funciones, procedimientos y trigger (igual a scripts/programacion.sql)
+│   │   ├── 03_programacion.sql        ← Hito 4: funciones, procedimientos y trigger (igual a scripts/programacion.sql)
+│   │   ├── 04_objetos_api.sql         ← Hito 5: vistas (reportes y API) y rutinas de la API (igual a scripts/objetos-api.sql)
+│   │   └── 05_roles.sql               ← Hito 5: roles g9_* y permisos (igual a scripts/roles.sql)
 │   ├── scripts/                       ← se ejecutan a mano (dentro del contenedor: /scripts)
 │   │   ├── datos/                     ← 4 CSV semilla del curso + CSV propio del grupo
 │   │   ├── programacion.sql           ← HITO 4: funciones, procedimientos y trigger (ruta que pide la entrega)
 │   │   ├── pruebas-programacion.sql   ← HITO 4: un caso que pasa y uno que falla por regla
+│   │   ├── objetos-api.sql            ← HITO 5: vistas y rutinas SECURITY DEFINER que usa la API
+│   │   ├── roles.sql                  ← HITO 5: roles por perfil y permisos (la matriz)
+│   │   ├── pruebas-permisos.sql       ← HITO 5: lo que cada rol debe poder y no poder hacer
 │   │   ├── hito2/                     ← HITO 2 (S14 a S16)
 │   │   │   ├── carga-libros.sql       ← S14: carga de libros desde CSV, con bitácora
 │   │   │   ├── carga-lectores.sql     ← S14: carga de lectores desde CSV, con bitácora
@@ -97,17 +108,27 @@ proyecto-biblioteca/
 │   │   │   └── taller-S20/
 │   │   │       ├── S20-rendimiento.sql ← biblioteca "grande" para medir (script del profesor)
 │   │   │       └── a1-…a5-*.sql       ← Parte A: medir, indexar, desnormalizar (A1 a A5)
-│   │   └── hito4/                     ← HITO 4 (S21 y S22)
-│   │       ├── demo-hito4.sql         ← Hito 4: las 4 escenas de la evidencia (capturas o video)
-│   │       ├── S21/
-│   │       │   ├── S21-biblioteca-programable.sql ← esquema de la clase (script del profesor)
-│   │       │   └── S21-recorrido.sql  ← todos los ejemplos de la guía, en orden
-│   │       └── taller-S22/
-│   │           ├── S22-reservas.sql   ← reservas de salas (script del profesor)
-│   │           └── S22-grupo.sql      ← Parte A: A1 a A6 y el reto
+│   │   ├── hito4/                     ← HITO 4 (S21 y S22)
+│   │   │   ├── demo-hito4.sql         ← Hito 4: las 4 escenas de la evidencia (capturas o video)
+│   │   │   ├── S21/
+│   │   │   │   ├── S21-biblioteca-programable.sql ← esquema de la clase (script del profesor)
+│   │   │   │   └── S21-recorrido.sql  ← todos los ejemplos de la guía, en orden
+│   │   │   └── taller-S22/
+│   │   │       ├── S22-reservas.sql   ← reservas de salas (script del profesor)
+│   │   │       └── S22-grupo.sql      ← Parte A: A1 a A6 y el reto
+│   │   └── hito5/                     ← HITO 5 (S24 a S26)
+│   │       ├── cuentas-prueba.sql     ← administrador y auditora de prueba (los 4 perfiles quedan con cuenta)
+│   │       ├── limpiar-pruebas-api.sql ← borra lo que crea probar-api.js, para repetirla
+│   │       └── conteos.sql            ← conteos para comprobar el respaldo
+│   ├── backups/                       ← el respaldo .dump (no se sube a GitHub)
 │   └── data/                          ← datos internos de PostgreSQL (no se suben a GitHub)
 ├── pgadmin/servers.json               ← conexión a PostgreSQL precargada en pgAdmin
-├── node/                              ← API REST (Hito 5)
+├── node/proyecto/                     ← HITO 5: la API REST y la GUI (el contenedor node la corre)
+│   ├── src/                           ← app, db (un pool por rol), auth (login bcrypt), errores, openapi, rutas/
+│   ├── public/                        ← la GUI de los 4 perfiles (solo fetch a la API)
+│   ├── pruebas.http                   ← colección de pruebas (REST Client)
+│   ├── probar-api.js                  ← la misma colección, ejecutable (78 casos)
+│   └── README.md                      ← cómo se levanta, endpoints, cuentas de prueba
 └── docs/
     ├── hito2/                         ← HITO 2
     │   ├── mapeo-y-criterios.md       ← mapeo CSV → esquema y criterios por tipo de error
@@ -124,6 +145,8 @@ proyecto-biblioteca/
     │   ├── hito4-evidencias.md        ← ENTREGA DEL HITO 4: las 4 capturas de la demo y las salidas de psql
     │   ├── capturas/                  ← escena-1.png a escena-4.png (Docker del grupo)
     │   └── S22-taller-procedimientos-triggers.md ← taller S22, Parte A: respuestas
+    ├── hito5/                         ← HITO 5
+    │   └── hito5-matriz-permisos.md   ← la matriz de permisos y sus decisiones
     ├── pendientes.md                  ← lo que falta (siguientes hitos)
     └── README-entorno-docker.md       ← README original del entorno del profesor
 ```
@@ -137,7 +160,7 @@ proyecto-biblioteca/
 docker compose up -d postgres pgadmin
 docker compose logs postgres | Select-String "running|COMMIT|ERROR|init process complete"
 ```
-En el log deben aparecer `01_esquema.sql` y `02_carga.sql`, cada uno seguido de `COMMIT`.
+En el log deben aparecer los cinco archivos de `init/`, de `01_esquema.sql` a `05_roles.sql`, cada uno seguido de `COMMIT`.
 
 **2. Hito 2: cargar los datos, en este orden** (primero los archivos limpios, después los que tienen errores):
 ```powershell
@@ -183,9 +206,22 @@ docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/demo-hito4
 ```
 Las pruebas y la demo terminan en `ROLLBACK`: no dejan cambios. Los talleres S21 y S22 (esquemas `programable` y `reservas`) están en la sección 14.
 
-**7. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
+**7. Hito 5: roles, API REST y GUI** (sección 16). Una base creada desde cero con `init/` ya trae las vistas y los roles (`04_objetos_api.sql` y `05_roles.sql`). En una base creada antes se instalan con los dos primeros comandos. Después: las cuentas de prueba del administrador y del auditor, la batería de permisos, la API y su colección de pruebas.
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/objetos-api.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/cuentas-prueba.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-permisos.sql
+docker compose up -d node
+docker compose restart node
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql
+docker compose exec node node probar-api.js
+```
+La batería de permisos muestra 21 `ERROR`, todos esperados. La colección de la API termina en `78 de 78`. La GUI queda en `http://localhost:3000/` y la documentación en `http://localhost:3000/docs`.
 
-**Reiniciar la base desde cero.** Hace falta cada vez que se cambia `01_esquema.sql` o `02_carga.sql`, porque `init/` solo corre con la base vacía. **Borra todos los datos.**
+**8. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
+
+**Reiniciar la base desde cero.** Hace falta para probar `init/` completo, porque solo corre con la base vacía. **Borra todos los datos.**
 ```powershell
 docker compose down
 Remove-Item -Recurse -Force .\postgres\data\pgdata
@@ -215,6 +251,8 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 24/11/2026 | **Taller S22, Parte A (entregado en el campus)** y recorrido de la clase S21. Sobre el esquema `reservas` del profesor: 4 `CHECK`, acciones `ON DELETE`, 2 funciones, 2 procedimientos, 2 triggers (`BEFORE` de validación y `AFTER` con `WHEN`), cierre por conjunto y el reto `EXCLUDE`. Las baterías dieron lo esperado en el Docker del grupo. Scripts en `postgres/scripts/hito4/`; respuestas en `docs/hito4/S22-taller-procedimientos-triggers.md`. |
 | 25/11/2026 | **Hito 4 preparado.** `programacion.sql` (también en `init/03_programacion.sql`): 4 funciones, los procedimientos `registrar_prestamo` y `registrar_devolucion` y el trigger `prestamo_validar`, cada uno amarrado a una regla de las secciones 3.1 y 3.2 del documento del proyecto. `pruebas-programacion.sql`: 23 casos sobre `datos-prueba.sql`, todos con el resultado esperado. `datos-prueba.sql` pasa completo con el trigger activo, los reportes del S16 siguen en 9 de 9 y el `init/` corre limpio en una base vacía. Falta la evidencia (capturas de `demo-hito4.sql`). |
 | 30/11/2026 | **Entrega del Hito 4.** En el Docker del grupo: `programacion.sql` instalado, `datos-prueba.sql` con sus 30 préstamos pasando por el trigger, las pruebas con 15 errores (todos esperados) y la base de vuelta en 30, 20, 10 y 5, y el `init/` limpio en `prueba_init`. Las 4 capturas de la demo están en `docs/hito4/hito4-evidencias.md`: el procedimiento registra, el trigger rechaza la mora y el 4.º préstamo, y la devolución pone al día al lector. |
+| 04/12/2026 | **Hito 5, primera versión de los roles** (Giovanny): `roles.sql` con cinco roles `g9_*` sin superusuario, `REVOKE` a `PUBLIC`, los procedimientos del Hito 4 como `SECURITY DEFINER` y `pruebas-permisos.sql`; copia en `init/04_roles.sql`. |
+| 09/12/2026 | **Hito 5 completo.** Matriz de permisos revisada contra la sección 4 del documento del proyecto (`docs/hito5/hito5-matriz-permisos.md`): el bibliotecario ya no ve reportes y gestiona lectores; el administrador solo maneja cuentas de bibliotecario y auditor; el rol del login (`g9_autenticador`) solo lee un hash. `objetos-api.sql` (vistas y rutinas `SECURITY DEFINER`) y `roles.sql` en `init/` como `04_` y `05_`, porque la versión anterior fallaba en una base vacía. API REST en `node/proyecto/` (Express 5.1, un pool por rol, login con bcrypt, OpenAPI en `/docs`), colección `pruebas.http` y `probar-api.js` (78 de 78), GUI de los 4 perfiles y respaldo con `pg_dump`/`pg_restore` comprobado en una base `copia`. Probado en el entorno Docker del curso con Node.js 26 y una base vacía. |
 
 ---
 
@@ -255,7 +293,7 @@ Archivo: [`postgres/init/01_esquema.sql`](postgres/init/01_esquema.sql). Tiene 9
 
 **Reglas que el esquema NO garantiza** (candidatas a trigger en el Hito 4):
 
-- Todo libro tiene al menos un autor (participación total en una relación N:M). Hoy lo exige la carga (sección 15).
+- ~~Todo libro tiene al menos un autor (participación total en una relación N:M).~~ **Desde el Hito 5** lo exigen la carga y el procedimiento `registrar_libro`, que es la única forma de crear un libro por la API: el rol del bibliotecario no tiene `INSERT` sobre `libro` (sección 16).
 - ~~Un lector tiene máximo 3 préstamos activos.~~ **Garantizada desde el Hito 4** con el trigger `prestamo_validar` (sección 15).
 - ~~Un lector en mora no puede pedir préstamos.~~ **Garantizada desde el Hito 4** con el mismo trigger.
 - ~~Una fila de `lector` debe corresponder a un usuario con `perfil = 'lector'` (lo mismo para `bibliotecario`).~~ **Garantizada desde el Hito 3** con una FK compuesta (sección 13).
@@ -656,7 +694,7 @@ Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql
 - **Un préstamo que se registra ya devuelto es historia**, no un préstamo nuevo: el trigger lo deja pasar. El trigger valida al **insertar**; corregir un préstamo con `UPDATE` es una tarea administrativa, y el índice único parcial sigue impidiendo prestar dos veces la misma copia.
 - **No hay trigger "que marque la mora al vencer el plazo"** (el primer ejemplo de la sección 8 del documento): vencer un plazo no es un evento de la base, y un trigger nunca se dispararía (S21, sección 6.5). La mora se calcula al consultar.
 - **No hay trigger de mantenimiento:** en el Hito 3 no se desnormalizó nada, así que la disponibilidad y la mora se calculan y nunca se desactualizan.
-- **"Todo libro tiene al menos un autor" sigue en la carga:** el libro y su autor se insertan en sentencias distintas, así que la regla solo se puede revisar al final de la transacción (un trigger de restricción diferido). Queda fuera del alcance de este hito.
+- **"Todo libro tiene al menos un autor" sigue en la carga:** el libro y su autor se insertan en sentencias distintas, así que la regla solo se puede revisar al final de la transacción (un trigger de restricción diferido). Queda fuera del alcance de este hito. *Actualización (Hito 5): el procedimiento `registrar_libro` la exige para todo libro creado por la API (sección 16).*
 
 **Pruebas** ([`postgres/scripts/pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql)): 23 casos sobre los préstamos de `datos-prueba.sql`, al menos uno que pasa y uno que falla por regla. Probados en PostgreSQL 16, todos con el resultado esperado:
 - **`registrar_prestamo`**: 4 pasan (incluida Isabella, cuyo préstamo vence hoy y por eso no está en mora). Fallan, con un mensaje claro cada uno: lector inexistente, quien registra no es bibliotecario, libro inexistente, mora (Juan David y Valentina), máximo (Camila), sin copias libres (Pedro Páramo agotado), lector inactivo y libro dado de baja.
@@ -674,7 +712,99 @@ Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql
 
 ---
 
-## 16. Lecciones aprendidas
+## 16. Hito 5: roles, permisos y API REST
+
+**Entrega:** jueves 10/12/2026 (el profesor la movió del martes 8, festivo). La rúbrica (documento del proyecto, sección 9) tiene 10 puntos en 5 criterios. Lo que se entrega (sección 8): **la API corriendo sobre el entorno Docker, una colección de pruebas y la documentación OpenAPI accesible**.
+
+### 16.1 Roles y permisos (S25, parte B)
+
+La matriz está en [`docs/hito5/hito5-matriz-permisos.md`](docs/hito5/hito5-matriz-permisos.md): una fila por objeto, una columna por rol, y las decisiones que pide el S25. En resumen:
+
+| Rol | Puede | No puede |
+|---|---|---|
+| `g9_autenticador` | Ejecutar `cuenta_para_login` (el hash de una cuenta, para el login) | Todo lo demás |
+| `g9_lector` | Leer la vista `catalogo`; su historial con `historial_lector` | Leer cualquier tabla, ver a otros lectores |
+| `g9_bibliotecario` | Libros, copias y lectores (por procedimientos y permisos por columna); préstamos y devoluciones solo con los procedimientos del Hito 4 | `DELETE`; `INSERT` directo en `prestamo`; ver reportes o cuentas |
+| `g9_administrador` | Leer la vista `cuentas` (sin hash); crear y modificar cuentas de bibliotecario y auditor | Libros, préstamos, reportes; leer hashes; crear administradores |
+| `g9_auditor` | Leer las 4 vistas de reportes | Leer cualquier tabla; modificar algo |
+
+Archivos:
+- [`objetos-api.sql`](postgres/scripts/objetos-api.sql): las vistas de los 4 reportes y de la API, y las rutinas `SECURITY DEFINER` (login, historial, libros, lectores, cuentas).
+- [`roles.sql`](postgres/scripts/roles.sql): los roles y la matriz.
+- Los dos van también en `init/` como `04_objetos_api.sql` y `05_roles.sql`, con el mismo contenido.
+- [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql): para cada rol, entre 2 y 7 operaciones que deben pasar y que deben fallar, incluido el trigger del Hito 4 disparado por el bibliotecario. Una corrida muestra **21 `ERROR`, todos esperados**: 19 son `permission denied` y 2 son reglas de negocio.
+
+Dos detalles que se aprendieron aquí:
+- **Los roles son del servidor.** `roles.sql` no los borra: los crea si no existen y les quita con `DROP OWNED BY` los permisos de la base donde corre. Así se puede volver a correr, y también en `prueba_init`, aunque los roles ya tengan permisos en `curso`.
+- **Una vista que llama una función** la ejecuta con los permisos de quien consulta. Por eso las vistas de la API calculan la mora y la disponibilidad en línea.
+
+### 16.2 La API REST (S26, parte B)
+
+Está en [`node/proyecto/`](node/proyecto/), la carpeta que el entorno monta en el contenedor `node` (documento del proyecto, sección 6.4). Su [README](node/proyecto/README.md) tiene la tabla completa de endpoints.
+
+- **Un pool por perfil**, cada uno con su rol `g9_*`. Al arrancar, la API comprueba que ninguno sea superusuario.
+- **Login con bcrypt:** `POST /login` con correo y contraseña. El rol autenticador trae el hash y la API lo compara con `bcrypt.compare`. Las cuentas nuevas se guardan con `bcrypt.hash(…, 10)`, con su propio salt.
+- **CRUD principal:** libros (con copias y baja), lectores (con baja e historial), préstamos y devoluciones (los procedimientos del Hito 4), los 4 reportes y las cuentas de bibliotecario y auditor.
+- **Errores de la base → HTTP:**
+  - **400:** datos inválidos o un `CHECK`.
+  - **403:** el perfil no puede o la base dijo `permission denied`.
+  - **404:** no existe.
+  - **409:** clave repetida.
+  - **422:** regla de negocio.
+  - El mensaje es para personas, sin detalles internos de la base.
+- **Documentación OpenAPI:** comentarios `@openapi` en cada ruta; la página de Scalar está en `http://localhost:3000/docs`.
+- **Colección de pruebas:** [`pruebas.http`](node/proyecto/pruebas.http), para VS Code con REST Client. La misma colección ejecutable es [`probar-api.js`](node/proyecto/probar-api.js): **78 casos**, con peticiones que pasan y que fallan con 400, 401, 403, 404, 409 y 422 para cada perfil.
+
+**Cuentas de prueba** (contraseña inicial = documento):
+
+| Perfil | Correo | Contraseña |
+|---|---|---|
+| Lector | `mariana.gomez@correo-ejemplo.edu.co` | `1000000001` |
+| Bibliotecario | `andrea.castillo@biblioteca-ejemplo.edu.co` | `2000000001` |
+| Administrador | `jorge.ramirez@biblioteca-ejemplo.edu.co` | `3000000001` |
+| Auditor | `lucia.mendoza@biblioteca-ejemplo.edu.co` | `4000000001` |
+
+Las contraseñas de los **roles** de PostgreSQL son de desarrollo y están documentadas en la matriz (sección 5).
+
+### 16.3 La GUI (adelanto del Hito 6)
+
+Está en `node/proyecto/public/`, y la sirve la misma API en `http://localhost:3000/`. No tiene ninguna credencial de la base: todo lo hace con `fetch` a la API.
+
+| Perfil | Lo que ve |
+|---|---|
+| Lector | El catálogo con su disponibilidad y sus préstamos, con su mora |
+| Bibliotecario | Préstamos y devoluciones, libros (alta, edición, copias, baja) y lectores (alta, edición, baja, historial) |
+| Administrador | Las cuentas de bibliotecario y auditor |
+| Auditor | Los 4 reportes; la lista de mora tiene el botón "Enviar notificación", que no envía nada (sección 3.1 del documento del proyecto) |
+
+### 16.4 Respaldo y restauración (S25, parte B, punto 5)
+
+El respaldo se saca **dentro** del contenedor y se copia con `docker compose cp`. En PowerShell 5.1, redirigir con `>` convierte la salida en texto y daña un archivo binario como el `.dump`. El `.dump` no se sube a GitHub (`.gitignore`).
+```powershell
+docker compose exec postgres pg_dump -U curso -d curso -n biblioteca -Fc -f /tmp/biblioteca.dump
+docker compose cp postgres:/tmp/biblioteca.dump postgres/backups/biblioteca.dump
+docker compose exec postgres pg_restore -l /tmp/biblioteca.dump
+docker compose exec postgres psql -U curso -d curso -c "CREATE DATABASE copia;"
+docker compose exec postgres pg_restore -U curso -d copia /tmp/biblioteca.dump
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/conteos.sql
+docker compose exec postgres psql -U curso -d copia -f /scripts/hito5/conteos.sql
+docker compose exec postgres psql -U curso -d curso -c "DROP DATABASE copia;"
+```
+Los conteos de `curso` y `copia` deben coincidir, también los de los permisos. `pg_restore -l` muestra una línea `ACL` por cada objeto con permisos: el respaldo guarda los `GRANT`. Lo que **no** guarda son los roles, que son del servidor: en otro equipo se crean primero con `roles.sql`.
+
+### 16.5 Checkpoint del Hito 5
+
+| Criterio (rúbrica del Hito 5) | Dónde queda |
+|---|---|
+| Roles de PostgreSQL por perfil, con privilegios mínimos | `roles.sql` y la matriz; `pruebas-permisos.sql`; el log de arranque de la API (5 roles, ninguno superusuario) |
+| Login con contraseñas hasheadas (bcrypt con salt) | Solo hashes `$2a$`/`$2b$` en `usuario` (un `CHECK` lo exige); `auth.js` compara con `bcrypt.compare`; ningún perfil lee los hashes |
+| La API cubre el CRUD principal | `node/proyecto/src/rutas/`; `pruebas.http` y `probar-api.js` |
+| Documentación OpenAPI completa y accesible | `http://localhost:3000/docs` y `/openapi.json` |
+| Toda comunicación pasa por la API | La GUI (`public/`) solo hace `fetch` a la API; nunca tiene credenciales de la base |
+
+---
+
+## 17. Lecciones aprendidas
 
 - **PowerShell no es bash.** `rm -rf` no existe: se usa `Remove-Item -Recurse -Force`. Un comando pegado varias veces en la misma línea falla, así que se copia y ejecuta **uno a la vez**.
 - **`docker compose` se ejecuta desde la carpeta del `docker-compose.yml`.** De lo contrario aparece `no configuration file provided`.
@@ -688,3 +818,6 @@ Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql
 - **pgAdmin no actualiza el árbol solo:** hay que recargar la página. El ícono `>_` abre el *PSQL Tool* (una terminal psql), no hace Refresh.
 - **Una regla con fechas se evalúa en la fecha del hecho.** El primer borrador del trigger miraba la mora de "hoy" y rechazaba préstamos de `datos-prueba.sql` que eran válidos el día en que se hicieron. Evaluar en `fecha_prestamo` arregla eso sin cambiar la regla para los préstamos de hoy.
 - **`ON_ERROR_ROLLBACK on`** permite probar, en una sola transacción, sentencias que deben fallar: psql deshace solo la que falla, y un `ROLLBACK` final deja la base como estaba.
+- **`init/` se prueba con la base vacía.** La primera versión de los roles funcionaba en la base del grupo, pero en una base nueva fallaba: daba permisos sobre vistas que solo creaba un script manual del Hito 2. El orden de `init/` es una dependencia más.
+- **`DROP ROLE` no sirve para "volver a empezar" un rol que tiene permisos en otra base** del mismo servidor. `DROP OWNED BY` quita sus permisos solo en la base actual y deja el rol.
+- **En PowerShell 5.1, `>` daña los archivos binarios.** El respaldo `.dump` se saca dentro del contenedor (`pg_dump -f`) y se copia con `docker compose cp`.

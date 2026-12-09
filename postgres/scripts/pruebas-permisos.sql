@@ -1,361 +1,195 @@
-
 -- =====================================================================
--- pruebas-permisos.sql
--- HITO 5 - Grupo 9
+-- pruebas-permisos.sql  ·  Hito 5: batería de pruebas de los roles
+-- 750006C Bases de Datos · Universidad del Valle · Grupo 9
+-- Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
 --
--- Batería de pruebas de los permisos de los roles de biblioteca.
+-- Para cada rol, operaciones que DEBEN PASAR y operaciones que DEBEN FALLAR,
+-- con el resultado esperado en el ">>" que las anuncia (estilo S22 y S25).
+-- Todo "debe fallar" de permisos debe fallar con "permission denied" (no con
+-- otro error): es lo que pide la lista de autoverificación del S25.
+-- Incluye el trigger del Hito 4 disparado por un rol que no es curso.
+-- Se prueba con SET ROLE desde la sesión de curso (S24, sección 3.8).
 --
--- Roles evaluados:
---   g9_administrador
---   g9_bibliotecario
---   g9_lector
---   g9_auditor
---   g9_api
+-- Orden, el MISMO día (PowerShell, desde la carpeta del proyecto):
+--   docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/datos-prueba.sql
+--   docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/cuentas-prueba.sql
+--   docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-permisos.sql
 --
--- IMPORTANTE:
--- Las operaciones de escritura se ejecutan dentro de transacciones
--- que terminan en ROLLBACK para no modificar los datos originales.
+-- NO deja cambios: todo corre dentro de BEGIN … ROLLBACK. Con
+-- ON_ERROR_ROLLBACK, psql deshace solo la sentencia que falla y sigue.
+-- Una corrida muestra 21 ERROR, todos en pruebas que deben fallar.
 --
--- Las operaciones que deben fallar se documentan individualmente.
+-- Primera versión: commit 40fa36e (5/12/2026). Se conservaron sus casos y
+-- se ajustaron a la matriz corregida (docs/hito5/hito5-matriz-permisos.md).
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- 0. Verificar el usuario de ejecución.
--- El script debe ejecutarse como curso, que administra los roles.
--- ---------------------------------------------------------------------
+\set ON_ERROR_STOP on
+\pset pager off
 
-SELECT
-    session_user AS usuario_sesion,
-    current_user AS usuario_actual;
---===========================================================0
+\echo
+\echo '=================== 0. Los roles: ninguno es superusuario ==================='
+\echo '>> esperado: 5 filas, superusuario = f, puede_entrar = t'
+SELECT rolname AS rol, rolsuper AS superusuario, rolcanlogin AS puede_entrar,
+       rolcreaterole AS crea_roles, rolcreatedb AS crea_bases
+FROM   pg_roles
+WHERE  rolname LIKE 'g9\_%'
+ORDER BY rolname;
 
--- =====================================================================
--- 1. PRUEBAS DEL ROL: g9_administrador
--- =====================================================================
+\echo '>> esperado: ningún rol g9_ es dueño de una tabla, vista o rutina (0 filas)'
+SELECT c.relname AS objeto, r.rolname AS dueno
+FROM   pg_class c JOIN pg_roles r ON r.oid = c.relowner
+WHERE  c.relnamespace = 'biblioteca'::regnamespace AND r.rolname LIKE 'g9\_%'
+UNION ALL
+SELECT p.proname, r.rolname
+FROM   pg_proc p JOIN pg_roles r ON r.oid = p.proowner
+WHERE  p.pronamespace = 'biblioteca'::regnamespace AND r.rolname LIKE 'g9\_%';
 
--- Activar el rol administrador.
-SET ROLE g9_administrador;
-
--- PRUEBA 1.1: consultar libros.
--- ESPERADO: debe funcionar.
-SELECT isbn, titulo
-FROM biblioteca.libro
-LIMIT 3;
-
--- PRUEBA 1.2: consultar datos generales de usuarios.
--- ESPERADO: debe funcionar sin consultar contrasena_hash.
-SELECT id_usuario, documento, nombres, apellidos, perfil
-FROM biblioteca.usuario
-LIMIT 3;
-
--- PRUEBA 1.3: insertar directamente un préstamo.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        INSERT INTO biblioteca.prestamo (
-            id_lector, isbn, numero_copia,
-            id_bibliotecario, fecha_prestamo, fecha_vencimiento
-        )
-        VALUES (
-            1, '9780000000014', 1,
-            1, CURRENT_DATE, CURRENT_DATE + 14
-        );
-
-        RAISE EXCEPTION
-            'ERROR: el administrador pudo insertar directamente un préstamo';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el administrador no puede insertar préstamos directamente';
-    END;
-END;
-$$;
-
--- PRUEBA 1.4: consultar directamente el hash.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT contrasena_hash FROM biblioteca.usuario LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: el administrador pudo consultar los hashes';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el administrador no puede consultar los hashes';
-    END;
-END;
-$$;
-
--- Finalizar el rol administrador.
-RESET ROLE;
-
--- =====================================================================
--- 2. PRUEBAS DEL ROL: g9_bibliotecario
--- =====================================================================
-
--- Activar el rol bibliotecario.
-SET ROLE g9_bibliotecario;
-
--- PRUEBA 2.1: consultar libros.
--- ESPERADO: debe funcionar.
-SELECT isbn, titulo
-FROM biblioteca.libro
-LIMIT 3;
-
--- PRUEBA 2.2: consultar los reportes.
--- ESPERADO: debe funcionar.
-SELECT *
-FROM biblioteca.reporte_top_libros
-LIMIT 3;
-
--- PRUEBA 2.3: eliminar directamente un libro.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        DELETE FROM biblioteca.libro
-        WHERE isbn = '9780000000014';
-
-        RAISE EXCEPTION
-            'ERROR: el bibliotecario pudo eliminar un libro';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el bibliotecario no puede eliminar libros';
-    END;
-END;
-$$;
-
--- PRUEBA 2.4: insertar directamente un préstamo.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        INSERT INTO biblioteca.prestamo (
-            id_lector, isbn, numero_copia,
-            id_bibliotecario, fecha_prestamo, fecha_vencimiento
-        )
-        VALUES (
-            1, '9780000000014', 1,
-            1, CURRENT_DATE, CURRENT_DATE + 14
-        );
-
-        RAISE EXCEPTION
-            'ERROR: el bibliotecario pudo insertar préstamos directamente';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el bibliotecario no puede insertar préstamos directamente';
-    END;
-END;
-$$;
-
--- PRUEBA 2.5: registrar préstamo mediante el procedimiento autorizado.
--- ESPERADO: debe funcionar y activar el trigger de Hito 4.
--- ROLLBACK evita conservar el préstamo de prueba.
+-- Desde aquí, todo se deshace al final
 BEGIN;
+\set ON_ERROR_STOP off
+\set ON_ERROR_ROLLBACK on
 
-CALL biblioteca.registrar_prestamo(
-    '1000000001',
-    '9780000000014',
-    '2000000001'
-);
-
-ROLLBACK;
-
--- Finalizar el rol bibliotecario.
+-- =====================================================================
+-- 1. g9_autenticador: solo verificar el login
+-- =====================================================================
+\echo
+\echo '=================== 1. g9_autenticador ==================='
+SET ROLE g9_autenticador;
+\echo '>> 1.1 pasa: buscar la cuenta de Andrea para el login (1 fila, perfil bibliotecario, hash $2a$…)'
+SELECT id_usuario, perfil, left(contrasena_hash, 7) AS hash
+FROM   biblioteca.cuenta_para_login('andrea.castillo@biblioteca-ejemplo.edu.co');
+\echo '>> 1.2 pasa: un correo que no existe devuelve 0 filas (la API responde 401)'
+SELECT * FROM biblioteca.cuenta_para_login('nadie@correo-ejemplo.edu.co');
+\echo '>> 1.3 debe fallar: permission denied for table usuario (no lee los hashes directamente)'
+SELECT contrasena_hash FROM biblioteca.usuario LIMIT 1;
+\echo '>> 1.4 debe fallar: permission denied for view catalogo (antes del login no ve nada más)'
+SELECT * FROM biblioteca.catalogo LIMIT 1;
+\echo '>> 1.5 debe fallar: permission denied for procedure registrar_prestamo'
+CALL biblioteca.registrar_prestamo('1000000009', '9780000000019', '2000000001');
 RESET ROLE;
 
-
 -- =====================================================================
--- 3. PRUEBAS DEL ROL: g9_lector
+-- 2. g9_lector: catálogo y su propio historial
 -- =====================================================================
-
--- Activar el rol lector.
+\echo
+\echo '=================== 2. g9_lector ==================='
 SET ROLE g9_lector;
-
--- PRUEBA 3.1: consultar libros.
--- ESPERADO: debe funcionar.
-SELECT isbn, titulo
-FROM biblioteca.libro
-LIMIT 3;
-
--- PRUEBA 3.2: consultar autores.
--- ESPERADO: debe funcionar.
-SELECT id_autor, nombre
-FROM biblioteca.autor
-LIMIT 3;
-
--- PRUEBA 3.3: consultar directamente los préstamos.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT * FROM biblioteca.prestamo LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: el lector pudo consultar todos los préstamos';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el lector no puede consultar directamente los préstamos';
-    END;
-END;
-$$;
-
--- PRUEBA 3.4: consultar directamente los usuarios.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT * FROM biblioteca.usuario LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: el lector pudo consultar directamente los usuarios';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el lector no puede consultar directamente los usuarios';
-    END;
-END;
-$$;
-
--- Finalizar el rol lector.
+\echo '>> 2.1 pasa: el catálogo con disponibilidad (Cien años de soledad: 4 ejemplares, 3 disponibles)'
+SELECT isbn, titulo, autores, ejemplares, disponibles
+FROM   biblioteca.catalogo WHERE isbn = '9780000000001';
+\echo '>> 2.2 pasa: el historial de Valentina (4 préstamos; uno en mora)'
+SELECT id_prestamo, titulo, fecha_vencimiento, estado, dias_mora
+FROM   biblioteca.historial_lector('1000000003');
+\echo '>> 2.3 debe fallar: permission denied for table prestamo (no ve los préstamos de los demás)'
+SELECT * FROM biblioteca.prestamo LIMIT 1;
+\echo '>> 2.4 debe fallar: permission denied for table usuario'
+SELECT * FROM biblioteca.usuario LIMIT 1;
+\echo '>> 2.5 debe fallar: permission denied for table libro (el catálogo se lee por la vista)'
+SELECT * FROM biblioteca.libro LIMIT 1;
 RESET ROLE;
 
+-- =====================================================================
+-- 3. g9_bibliotecario: el mostrador
+-- =====================================================================
+\echo
+\echo '=================== 3. g9_bibliotecario ==================='
+SET ROLE g9_bibliotecario;
+\echo '>> 3.1 pasa: consultar lectores sin contraseñas (Juan David: 2 activos, 2 en mora)'
+SELECT documento, nombres, prestamos_activos, prestamos_en_mora
+FROM   biblioteca.lectores_detalle WHERE documento = '1000000004';
+\echo '>> 3.2 pasa: registrar un préstamo con el procedimiento del Hito 4 (NOTICE con el número)'
+\echo '   El trigger prestamo_validar se dispara por este CALL: corre dentro del procedimiento'
+\echo '   SECURITY DEFINER, así que usa los permisos del dueño (curso), no los del bibliotecario.'
+CALL biblioteca.registrar_prestamo('1000000009', '9780000000019', '2000000001');
+\echo '>> 3.3 pasa: la API lee el número del préstamo con currval, en la misma conexión'
+SELECT currval('biblioteca.prestamo_id_prestamo_seq') = max(id_prestamo) AS es_el_nuevo
+FROM   biblioteca.prestamo;
+\echo '>> 3.4 debe fallar: regla de mora (3.2); la rechaza el procedimiento, no un permiso'
+CALL biblioteca.registrar_prestamo('1000000004', '9780000000019', '2000000001');
+\echo '>> 3.5 pasa: registrar un libro con su autor y 2 copias (procedimiento)'
+CALL biblioteca.registrar_libro('9789999000101', 'Libro de prueba de permisos', 2026,
+                                'Novela', ARRAY['Autor de Prueba'], 2);
+\echo '>> 3.6 debe fallar: "Todo libro debe tener al menos un autor" (regla pendiente del Hito 4)'
+CALL biblioteca.registrar_libro('9789999000102', 'Libro sin autor', 2026,
+                                'Novela', ARRAY[]::varchar[], 1);
+\echo '>> 3.7 pasa: dar de baja un libro (permiso por columna: UPDATE (activo))'
+UPDATE biblioteca.libro SET activo = false WHERE isbn = '9789999000101';
+\echo '>> 3.8 debe fallar: permission denied for table libro (no puede cambiar el título directamente)'
+UPDATE biblioteca.libro SET titulo = 'Otro título' WHERE isbn = '9780000000001';
+\echo '>> 3.9 debe fallar: permission denied for table prestamo (INSERT directo, sin el procedimiento)'
+INSERT INTO biblioteca.prestamo (id_lector, isbn, numero_copia, id_bibliotecario,
+                                 fecha_prestamo, fecha_vencimiento)
+VALUES (1, '9780000000014', 1, 1, CURRENT_DATE, CURRENT_DATE + 14);
+\echo '>> 3.10 debe fallar: permission denied for table libro (DELETE: la baja es inactivar)'
+DELETE FROM biblioteca.libro WHERE isbn = '9780000000014';
+\echo '>> 3.11 debe fallar: permission denied for view reporte_top_libros (no ve reportes, sección 4)'
+SELECT * FROM biblioteca.reporte_top_libros LIMIT 1;
+\echo '>> 3.12 debe fallar: permission denied for table usuario (no crea cuentas de otros perfiles)'
+INSERT INTO biblioteca.usuario (documento, nombres, apellidos, correo, contrasena_hash, perfil)
+VALUES ('5000000001', 'X', 'Y', 'x@correo-ejemplo.edu.co',
+        '$2a$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz12345', 'administrador');
+RESET ROLE;
 
 -- =====================================================================
--- 4. PRUEBAS DEL ROL: g9_auditor
+-- 4. g9_administrador: cuentas de bibliotecario y auditor
 -- =====================================================================
+\echo
+\echo '=================== 4. g9_administrador ==================='
+SET ROLE g9_administrador;
+\echo '>> 4.1 pasa: listar las cuentas que administra (sin lectores y sin la columna del hash)'
+SELECT documento, nombres, perfil, activo FROM biblioteca.cuentas ORDER BY documento;
+\echo '>> 4.2 pasa: crear una cuenta de bibliotecario (devuelve su id)'
+CALL biblioteca.crear_cuenta('5000000002', 'Pedro', 'Salas Mejía', 'pedro.salas@biblioteca-ejemplo.edu.co',
+                             'bibliotecario', '$2b$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz12345');
+\echo '>> 4.3 debe fallar: el administrador no crea otro administrador (regla del grupo)'
+CALL biblioteca.crear_cuenta('5000000003', 'Ana', 'Ruiz', 'ana.ruiz@biblioteca-ejemplo.edu.co',
+                             'administrador', '$2b$10$abcdefghijklmnopqrstuvabcdefghijklmnopqrstuvwxyz12345');
+\echo '>> 4.4 debe fallar: permission denied for table usuario (no lee los hashes)'
+SELECT contrasena_hash FROM biblioteca.usuario LIMIT 1;
+\echo '>> 4.5 debe fallar: permission denied for table libro (no opera el catálogo)'
+SELECT * FROM biblioteca.libro LIMIT 1;
+\echo '>> 4.6 debe fallar: permission denied for view reporte_morosos (no ve reportes, sección 4)'
+SELECT * FROM biblioteca.reporte_morosos LIMIT 1;
+\echo '>> 4.7 debe fallar: permission denied for procedure registrar_prestamo (no presta)'
+CALL biblioteca.registrar_prestamo('1000000009', '9780000000002', '2000000001');
+RESET ROLE;
 
--- Activar el rol auditor.
+-- =====================================================================
+-- 5. g9_auditor: solo los reportes
+-- =====================================================================
+\echo
+\echo '=================== 5. g9_auditor ==================='
 SET ROLE g9_auditor;
-
--- PRUEBA 4.1: consultar el reporte de libros más prestados.
--- ESPERADO: debe funcionar.
-SELECT *
-FROM biblioteca.reporte_top_libros
-LIMIT 3;
-
--- PRUEBA 4.2: consultar el reporte de lectores morosos.
--- ESPERADO: debe funcionar.
-SELECT *
-FROM biblioteca.reporte_morosos
-LIMIT 3;
-
--- PRUEBA 4.3: consultar directamente la tabla de libros.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT * FROM biblioteca.libro LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: el auditor pudo consultar directamente los libros';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el auditor no puede consultar directamente los libros';
-    END;
-END;
-$$;
-
--- PRUEBA 4.4: consultar directamente la tabla de préstamos.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT * FROM biblioteca.prestamo LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: el auditor pudo consultar directamente los préstamos';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: el auditor no puede consultar directamente los préstamos';
-    END;
-END;
-$$;
-
--- Finalizar el rol auditor.
+\echo '>> 5.1 pasa: reporte de lectores morosos'
+SELECT * FROM biblioteca.reporte_morosos ORDER BY apellidos, nombres;
+\echo '>> 5.2 pasa: lista de notificación de mora, con correo y teléfono'
+SELECT lector, correo, telefono, titulo, dias_mora
+FROM   biblioteca.reporte_prestamos_mora ORDER BY dias_mora DESC, lector;
+\echo '>> 5.3 debe fallar: permission denied for table libro'
+SELECT * FROM biblioteca.libro LIMIT 1;
+\echo '>> 5.4 debe fallar: permission denied for table prestamo'
+SELECT * FROM biblioteca.prestamo LIMIT 1;
+\echo '>> 5.5 debe fallar: permission denied for view lectores_detalle (los correos de todos, no)'
+SELECT * FROM biblioteca.lectores_detalle LIMIT 1;
 RESET ROLE;
 
+-- Se deshace todo: la base queda como estaba
+\set ON_ERROR_ROLLBACK off
+ROLLBACK;
+\set ON_ERROR_STOP on
 
--- =====================================================================
--- 5. PRUEBAS DEL ROL: g9_api
--- =====================================================================
+\echo
+\echo '=================== Permisos por columna y sobre rutinas ==================='
+SELECT grantee AS rol, table_name AS tabla, column_name AS columna, privilege_type AS privilegio
+FROM   information_schema.column_privileges
+WHERE  table_schema = 'biblioteca' AND grantee LIKE 'g9\_%'
+  AND  (grantee, table_name, privilege_type) NOT IN (
+           SELECT grantee, table_name, privilege_type
+           FROM   information_schema.role_table_grants
+           WHERE  table_schema = 'biblioteca')
+ORDER BY rol, tabla, columna;
 
--- Activar el rol API.
-SET ROLE g9_api;
-
--- PRUEBA 5.1: consultar libros.
--- ESPERADO: debe funcionar.
-SELECT isbn, titulo
-FROM biblioteca.libro
-LIMIT 3;
-
--- PRUEBA 5.2: ejecutar la función de autenticación.
--- ESPERADO: debe funcionar y devolver cero filas
--- porque el correo indicado no corresponde a un usuario real.
-SELECT *
-FROM biblioteca.validar_credenciales(
-    'correo_inexistente@prueba.com',
-    'clave_de_prueba'
-);
-
--- PRUEBA 5.3: consultar directamente los hashes.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT contrasena_hash FROM biblioteca.usuario LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: la API pudo consultar los hashes';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: la API no puede consultar directamente los hashes';
-    END;
-END;
-$$;
-
--- PRUEBA 5.4: consultar directamente los préstamos.
--- ESPERADO: permission denied.
-DO $$
-BEGIN
-    BEGIN
-        EXECUTE
-            'SELECT * FROM biblioteca.prestamo LIMIT 1';
-
-        RAISE EXCEPTION
-            'ERROR: la API pudo consultar directamente los préstamos';
-
-    EXCEPTION
-        WHEN insufficient_privilege THEN
-            RAISE NOTICE
-                'CORRECTO: la API no puede consultar directamente los préstamos';
-    END;
-END;
-$$;
-
--- Finalizar el rol API.
-RESET ROLE;
+SELECT grantee AS rol, routine_name AS rutina
+FROM   information_schema.role_routine_grants
+WHERE  routine_schema = 'biblioteca' AND grantee LIKE 'g9\_%'
+ORDER BY rol, rutina;

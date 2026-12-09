@@ -6,11 +6,11 @@ postgres/data/*
 # (La configuración/sesión de pgAdmin vive en un volumen nombrado de Docker,
 # no en una carpeta de esta carpeta — ver docker-compose.yml.)
 
-# Proyecto Node.js de la práctica/proyecto en curso: cada estudiante coloca
-# aquí el suyo; no vive en el repositorio del curso.
-node/proyecto/*
-!node/proyecto/.gitkeep
-!node/proyecto/README.md
+# Proyecto Node.js: en el repositorio del curso esta carpeta va vacía, pero
+# en el del grupo es la API del proyecto (Hito 5), así que SÍ se versiona.
+# Lo único que no: node_modules (vive en un volumen de Docker; si alguien
+# corre npm install en su equipo, no se sube).
+node/proyecto/node_modules/
 
 # Variables de entorno locales (si el estudiante personalizó credenciales/puertos).
 .env
