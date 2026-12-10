@@ -10,6 +10,7 @@
 | **Hito 3** (entregado el 24/11/2026) | Documento de normalización, esquema actualizado en `postgres/init/` y migración `normalizacion.sql`; talleres S18, S19 y S20 (S17 a S20) |
 | **Hito 4** (entregado el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
 | **Hito 5** (entregado; fecha límite 10/12/2026) | Roles de PostgreSQL por perfil, API REST en Node.js con login bcrypt y documentación OpenAPI, colección de pruebas y la GUI de los 4 perfiles; laboratorios S25 y S26 |
+| **Hito 6** (sustentación, S28 y S29) | La GUI de los 4 perfiles, este README como guía de instalación y la demo en vivo; `preparar-demo.sql` deja la base lista antes de empezar |
 | **Motor** | PostgreSQL 16 sobre el entorno Docker del curso (probado en Windows con PowerShell 5.1) |
 
 Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron.
@@ -24,6 +25,7 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 | **Hito 3**: normalización | S17 a S20 | [`postgres/scripts/hito3/`](postgres/scripts/hito3/) (talleres en [`taller-S18/`](postgres/scripts/hito3/taller-S18/), [`taller-S19/`](postgres/scripts/hito3/taller-S19/) y [`taller-S20/`](postgres/scripts/hito3/taller-S20/)) | [`docs/hito3/`](docs/hito3/): **documento de normalización**, evidencias y talleres S18, S19 y S20 | Secciones 10 a 13 |
 | **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
 | **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** y evidencias con capturas | Sección 16 |
+| **Hito 6**: integración y sustentación | S28 y S29 | [`postgres/scripts/hito6/preparar-demo.sql`](postgres/scripts/hito6/preparar-demo.sql): deja la base lista para la demo en vivo | — | Sección 2 (paso 8) y sección 16.3 |
 | Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 17 |
 
 ## Contenido
@@ -116,10 +118,12 @@ proyecto-biblioteca/
 │   │   │   └── taller-S22/
 │   │   │       ├── S22-reservas.sql   ← reservas de salas (script del profesor)
 │   │   │       └── S22-grupo.sql      ← Parte A: A1 a A6 y el reto
-│   │   └── hito5/                     ← HITO 5 (S24 a S26)
-│   │       ├── cuentas-prueba.sql     ← administrador y auditora de prueba (los 4 perfiles quedan con cuenta)
-│   │       ├── limpiar-pruebas-api.sql ← borra lo que crea probar-api.js, para repetirla
-│   │       └── conteos.sql            ← conteos para comprobar el respaldo
+│   │   ├── hito5/                     ← HITO 5 (S24 a S26)
+│   │   │   ├── cuentas-prueba.sql     ← administrador y auditora de prueba (los 4 perfiles quedan con cuenta)
+│   │   │   ├── limpiar-pruebas-api.sql ← borra lo que crea probar-api.js, para repetirla
+│   │   │   └── conteos.sql            ← conteos para comprobar el respaldo
+│   │   └── hito6/                     ← HITO 6 (S28 y S29)
+│   │       └── preparar-demo.sql      ← deja la base lista para la demo en vivo (el mismo día)
 │   ├── backups/                       ← el respaldo .dump (no se sube a GitHub)
 │   └── data/                          ← datos internos de PostgreSQL (no se suben a GitHub)
 ├── pgadmin/servers.json               ← conexión a PostgreSQL precargada en pgAdmin
@@ -221,7 +225,13 @@ docker compose exec node node probar-api.js
 ```
 La batería de permisos muestra 21 `ERROR`, todos esperados. La colección de la API termina en `78 de 78`. La GUI queda en `http://localhost:3000/` y la documentación en `http://localhost:3000/docs`.
 
-**8. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
+**8. Hito 6: preparar la demo en vivo.** Se corre el mismo día de la sustentación, poco antes de empezar, y después de cada ensayo. Borra lo que crea la demo (el libro, el lector y la cuenta del guion), reactiva lo que se haya dado de baja, vuelve a crear los préstamos de prueba con las fechas de hoy y restablece las cuentas de prueba:
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/preparar-demo.sql
+```
+Al final debe mostrar `37 | 104 | 20 | 30 | 10 | 5 | 0`. Las cuentas de los 4 perfiles están en la sección 16.2.
+
+**9. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
 
 **Reiniciar la base desde cero.** Hace falta para probar `init/` completo, porque solo corre con la base vacía. **Borra todos los datos.**
 ```powershell
@@ -238,7 +248,7 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 31/10/2026 | Se reconstruyó el esquema `biblioteca-v2` (taller S11) con las reglas de traducción E-R → relacional y se dejó como `postgres/init/01_esquema.sql`. Se instaló el entorno Docker del curso en Windows. Se verificó que las 9 tablas se crean solas y que el esquema rechaza los `INSERT` inválidos (`pruebas-restricciones.sql`). |
 | 02/11/2026 | Se documentaron el mapeo CSV → esquema y los criterios por tipo de error (`docs/hito2/mapeo-y-criterios.md`): 6 principios, los 14 errores del curso y 18 casos propios. Se detectó una discrepancia en los datos del curso (fila `…034`). |
 | 03/11/2026 | Se creó el esquema `carga` (`02_carga.sql`) y el script `carga-libros.sql`. Pruebas: limpio (32 cargadas), con errores (8 rechazadas) y limpio otra vez (0 cargadas): **repetir la carga no duplica**. |
-| 04/11/2026 | Se creó `carga-lectores.sql`: cada lector se reparte en `usuario` + `lector`, con contraseña inicial cifrada con bcrypt. Pruebas: 20 cargadas, 6 rechazadas y 0 al repetir. Con esto, **los 14 errores del curso quedan atrapados**. |
+| 04/11/2026 | Se creó `carga-lectores.sql`: cada lector se reparte en `usuario` + `lector`, con la contraseña inicial guardada como hash bcrypt. Pruebas: 20 cargadas, 6 rechazadas y 0 al repetir. Con esto, **los 14 errores del curso quedan atrapados**. |
 | 08/11/2026 | Taller de consultas de S16 (en curso): se agregó el script del profesor `S16-tienda.sql` (esquema de práctica `tienda`, separado de `biblioteca`) y `parte-a.sql`, con los 11 ejercicios de la Parte A resueltos. Cada ejercicio anota cuántas filas debe devolver, y las 11 coinciden. |
 | 09/11/2026 | Prueba completa desde una base vacía (`init/` crea los dos esquemas solo), carga del CSV propio (5 cargadas, 4 rechazadas), prueba de la última línea de defensa y publicación del repositorio en GitHub. |
 | 10/11/2026 | S15/S16: se creó `datos-prestamos.sql` (una bibliotecaria y 30 préstamos, cada uno pensado para un caso de los reportes) y `reportes.sql` con los 4 reportes. Antes de escribir cada consulta se calculó a mano el resultado esperado, y los 4 reportes coincidieron. Las salidas de todas las ejecuciones quedaron en `docs/hito2/evidencias.md`. |
@@ -256,6 +266,7 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 04/12/2026 | **Hito 5, primera versión de los roles** (Giovanny): `roles.sql` con cinco roles `g9_*` sin superusuario, `REVOKE` a `PUBLIC`, los procedimientos del Hito 4 como `SECURITY DEFINER` y `pruebas-permisos.sql`; copia en `init/04_roles.sql`. |
 | 09/12/2026 | **Hito 5 completo.** Matriz de permisos revisada contra la sección 4 del documento del proyecto (`docs/hito5/hito5-matriz-permisos.md`): el bibliotecario ya no ve reportes y gestiona lectores; el administrador solo maneja cuentas de bibliotecario y auditor; el rol del login (`g9_autenticador`) solo lee un hash. `objetos-api.sql` (vistas y rutinas `SECURITY DEFINER`) y `roles.sql` en `init/` como `04_` y `05_`, porque la versión anterior fallaba en una base vacía. API REST en `node/proyecto/` (Express 5.1, un pool por rol, login con bcrypt, OpenAPI en `/docs`), colección `pruebas.http` y `probar-api.js` (78 de 78), GUI de los 4 perfiles y respaldo con `pg_dump`/`pg_restore` comprobado en una base `copia`. Probado en el entorno Docker del curso con Node.js 26 y una base vacía. |
 | 09/12/2026 | **Hito 5 corrido en el Docker del grupo.** `objetos-api.sql` y `roles.sql` sobre la base del grupo, la batería de permisos con sus 21 rechazos esperados, la API arrancando con Node.js 26 y los 5 roles, la colección `probar-api.js` con 78 de 78, el respaldo restaurado en `copia` con los mismos conteos y permisos, y las capturas de `/docs` y de la GUI con los 4 perfiles. Todo en `docs/hito5/hito5-evidencias.md`. Se corrigió un detalle de la GUI: al cerrar sesión seguía visible el nombre del usuario. |
+| 09/12/2026 | **Preparación del Hito 6.** `postgres/scripts/hito6/preparar-demo.sql` deja la base lista para la demo en vivo y se puede repetir después de cada ensayo: borra el libro, el lector y la cuenta que crea la demo, reactiva lo dado de baja, vuelve a crear los 30 préstamos de prueba con las fechas del día y restablece las cuentas de prueba (probado: `37 \| 104 \| 20 \| 30 \| 10 \| 5 \| 0`, dos veces seguidas). Se corrigió la palabra "cifrada" en la bitácora: la contraseña se guarda como hash, que es de un solo sentido. |
 
 ---
 

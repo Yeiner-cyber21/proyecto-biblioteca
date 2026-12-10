@@ -109,7 +109,8 @@ WHERE s.motivo IS NULL AND s.correo = p.correo AND s.linea_csv > p.primera;
 
 -- 5a. usuario. Tres columnas no vienen en el CSV:
 --     - perfil: la constante 'lector'
---     - contrasena_hash: el documento cifrado con bcrypt. gen_salt('bf', 10)
+--     - contrasena_hash: el hash bcrypt del documento (un hash no se
+--       descifra: es de un solo sentido). gen_salt('bf', 10)
 --       crea una "sal" aleatoria con factor de costo 10, así que dos lectores
 --       con la misma clave tienen hashes distintos. Nunca se guarda la clave.
 --     - debe_cambiar_contrasena: queda en true por su DEFAULT.
