@@ -13,7 +13,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { requiere } from '../auth.js';
-import { faltantes } from '../errores.js';
+import { archivoCsv, faltantes } from '../errores.js';
 
 export const rutasLectores = Router();
 
@@ -226,4 +226,47 @@ rutasLectores.get('/lectores/:documento/prestamos', requiere('bibliotecario'), a
   }
   const { rows } = await req.db.query('SELECT * FROM historial_lector($1)', [req.params.documento]);
   res.json(rows);
+});
+
+/**
+ * @openapi
+ * /lectores/carga-csv:
+ *   post:
+ *     tags: [Lectores]
+ *     summary: Cargar lectores desde un archivo CSV
+ *     description: >
+ *       Carga masiva (sección 3.1, punto 2; Hito 6), con la misma validación
+ *       que la carga del Hito 2 (función cargar_lectores_csv). Cada lector
+ *       válido queda con su documento como contraseña inicial, guardada como
+ *       hash bcrypt. Un documento o un correo que ya existe se rechaza. Las
+ *       filas rechazadas quedan en carga.rechazo_carga con su motivo.
+ *       Encabezado esperado: documento,nombres,apellidos,correo,telefono.
+ *       Solo bibliotecario.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ArchivoCsv' }
+ *           example:
+ *             archivo: lectores.csv
+ *             contenido: "documento,nombres,apellidos,correo,telefono\n9999000099,Ana,Ruiz Gómez,ana.ruiz@correo-ejemplo.edu.co,3009990099\n"
+ *     responses:
+ *       200:
+ *         description: Resultado de la carga, también cuando se rechazan todas las filas
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ResultadoCarga' }
+ *       400: { $ref: '#/components/responses/Invalido' }
+ *       401: { $ref: '#/components/responses/NoAutenticado' }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ *       413: { $ref: '#/components/responses/MuyGrande' }
+ *       422: { $ref: '#/components/responses/ReglaNegocio' }
+ */
+rutasLectores.post('/lectores/carga-csv', requiere('bibliotecario'), async (req, res) => {
+  const { error, archivo, contenido } = archivoCsv(req.body);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  const { rows } = await req.db.query('SELECT cargar_lectores_csv($1, $2) AS resultado', [archivo, contenido]);
+  res.json(rows[0].resultado);
 });

@@ -309,6 +309,54 @@ async function vistaPrestamos() {
   await cargar();
 }
 
+// ------------------------------------------------------------ bibliotecario: carga masiva CSV (Hito 6)
+
+// Tarjeta para cargar un CSV de libros o de lectores. El navegador lee el
+// archivo (File.text) y la GUI envía su texto a la API. Toda la validación
+// la hace la base, con las mismas reglas de la carga del Hito 2; aquí solo
+// se muestra el resultado y, fila por fila, el motivo de cada rechazo.
+function tarjetaCargaCsv({ titulo, ruta, encabezado, nota, alCerrar, alCargar }) {
+  const entrada = el('input', { type: 'file', accept: '.csv,text/csv' });
+  const resultado = el('div');
+  const boton = el('button', { class: 'boton', type: 'button' }, 'Cargar');
+  boton.addEventListener('click', async () => {
+    const archivo = entrada.files[0];
+    if (!archivo) return avisar('error', 'Elija primero un archivo .csv');
+    if (archivo.size > 1024 * 1024) return avisar('error', 'El archivo es demasiado grande: el máximo es 1 MB');
+    boton.disabled = true;
+    let r;
+    try {
+      r = await api('POST', ruta, { archivo: archivo.name, contenido: await archivo.text() });
+    } finally {
+      boton.disabled = false;
+    }
+    if (!r.ok) return avisarError(r);
+    const d = r.datos;
+    avisar('exito', `${d.archivo}: ${d.cargadas} fila(s) cargada(s) y ${d.rechazadas} rechazada(s).`);
+    resultado.replaceChildren(
+      el('p', {}, el('strong', {}, `${d.cargadas} fila(s) cargada(s)`), ` · ${d.rechazadas} rechazada(s)`),
+      d.rechazadas > 0
+        ? el('p', {}, 'Estas filas no se cargaron y quedaron en la bitácora de rechazos con su motivo:')
+        : null,
+      d.rechazadas > 0
+        ? tabla([
+            { titulo: 'Línea', valor: (f) => f.linea },
+            { titulo: 'Motivo', valor: (f) => f.motivo },
+            { titulo: 'Contenido de la línea', valor: (f) => f.contenido },
+          ], d.rechazos)
+        : null);
+    alCargar();
+  });
+  return el('div', { class: 'tarjeta' },
+    el('h3', {}, titulo),
+    el('p', {}, 'Primera línea del archivo (encabezado): ', el('code', {}, encabezado)),
+    el('p', { class: 'vacio' }, nota),
+    el('label', {}, 'Archivo CSV', entrada),
+    el('div', { class: 'acciones' }, boton,
+      el('button', { class: 'boton secundario', type: 'button', onclick: alCerrar }, 'Cerrar')),
+    resultado);
+}
+
 // ------------------------------------------------------------ bibliotecario: libros
 
 async function vistaLibros() {
@@ -427,7 +475,16 @@ async function vistaLibros() {
             el('div', { class: 'herramientas' },
               el('label', {}, 'Buscar', buscar),
               el('label', { class: 'casilla' }, inactivos, 'Incluir dados de baja'),
-              el('button', { class: 'boton', type: 'button', onclick: nuevoLibro }, 'Nuevo libro')),
+              el('button', { class: 'boton', type: 'button', onclick: nuevoLibro }, 'Nuevo libro'),
+              el('button', { class: 'boton secundario', type: 'button', onclick: () => zonaForm.replaceChildren(
+                tarjetaCargaCsv({
+                  titulo: 'Cargar libros desde un archivo CSV',
+                  ruta: '/libros/carga-csv',
+                  encabezado: 'isbn,titulo,autor,categoria,anio_publicacion,ejemplares_disponibles',
+                  nota: 'Cada fila se valida antes de entrar. Las filas con errores no se cargan: quedan en la bitácora con su motivo. Un ISBN que ya existe se rechaza.',
+                  alCerrar: () => zonaForm.replaceChildren(),
+                  alCargar: cargar,
+                })) }, 'Cargar CSV')),
             zonaForm, resultados);
   await cargar();
 }
@@ -526,7 +583,16 @@ async function vistaLectores() {
   contenido(el('h2', {}, 'Lectores'),
             el('div', { class: 'herramientas' },
               el('label', {}, 'Buscar', buscar),
-              el('button', { class: 'boton', type: 'button', onclick: nuevoLector }, 'Nuevo lector')),
+              el('button', { class: 'boton', type: 'button', onclick: nuevoLector }, 'Nuevo lector'),
+              el('button', { class: 'boton secundario', type: 'button', onclick: () => zonaForm.replaceChildren(
+                tarjetaCargaCsv({
+                  titulo: 'Cargar lectores desde un archivo CSV',
+                  ruta: '/lectores/carga-csv',
+                  encabezado: 'documento,nombres,apellidos,correo,telefono',
+                  nota: 'Cada fila se valida antes de entrar. Las filas con errores no se cargan: quedan en la bitácora con su motivo. Cada lector entra con su documento como contraseña inicial.',
+                  alCerrar: () => zonaForm.replaceChildren(),
+                  alCargar: cargar,
+                })) }, 'Cargar CSV')),
             zonaForm, resultados);
   await cargar();
 }

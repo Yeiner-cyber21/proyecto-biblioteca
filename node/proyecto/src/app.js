@@ -21,7 +21,7 @@ import { manejarError } from './errores.js';
 import { verificarConexiones } from './db.js';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));   // 1 MB: alcanza para un CSV de miles de filas
 app.use(express.static('public'));
 
 // Documentación: el JSON de OpenAPI y la página interactiva de Scalar

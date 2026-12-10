@@ -10,7 +10,7 @@
 // atómicos y tienen adentro la regla "todo libro tiene al menos un autor".
 import { Router } from 'express';
 import { requiere } from '../auth.js';
-import { faltantes } from '../errores.js';
+import { archivoCsv, faltantes } from '../errores.js';
 
 export const rutasLibros = Router();
 
@@ -307,4 +307,48 @@ rutasLibros.patch('/libros/:isbn/copias/:numero', requiere('bibliotecario'), asy
     return res.status(404).json({ error: 'No existe esa copia del libro' });
   }
   res.json(rows[0]);
+});
+
+/**
+ * @openapi
+ * /libros/carga-csv:
+ *   post:
+ *     tags: [Libros]
+ *     summary: Cargar libros desde un archivo CSV
+ *     description: >
+ *       Carga masiva (sección 3.1, punto 1; Hito 6). La GUI lee el archivo y
+ *       envía su texto; la función cargar_libros_csv aplica la misma
+ *       validación que la carga del Hito 2. Las filas válidas entran con su
+ *       autor, su categoría y sus copias; las rechazadas quedan en la bitácora
+ *       carga.rechazo_carga con su motivo. Un ISBN que ya existe se rechaza:
+ *       la carga solo da de alta. Encabezado esperado:
+ *       isbn,titulo,autor,categoria,anio_publicacion,ejemplares_disponibles.
+ *       Solo bibliotecario.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ArchivoCsv' }
+ *           example:
+ *             archivo: libros.csv
+ *             contenido: "isbn,titulo,autor,categoria,anio_publicacion,ejemplares_disponibles\n9789999000099,Libro de ejemplo,Autora de Ejemplo,Novela,2020,2\n"
+ *     responses:
+ *       200:
+ *         description: Resultado de la carga, también cuando se rechazan todas las filas
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ResultadoCarga' }
+ *       400: { $ref: '#/components/responses/Invalido' }
+ *       401: { $ref: '#/components/responses/NoAutenticado' }
+ *       403: { $ref: '#/components/responses/Prohibido' }
+ *       413: { $ref: '#/components/responses/MuyGrande' }
+ *       422: { $ref: '#/components/responses/ReglaNegocio' }
+ */
+rutasLibros.post('/libros/carga-csv', requiere('bibliotecario'), async (req, res) => {
+  const { error, archivo, contenido } = archivoCsv(req.body);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  const { rows } = await req.db.query('SELECT cargar_libros_csv($1, $2) AS resultado', [archivo, contenido]);
+  res.json(rows[0].resultado);
 });

@@ -1,5 +1,6 @@
 -- =====================================================================
 -- objetos-api.sql  ·  Hito 5: vistas y rutinas que usa la API REST
+--                     (Hito 6: la sección 8, carga masiva desde CSV por la API)
 -- 750006C Bases de Datos · Universidad del Valle · Grupo 9
 -- Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
 --
@@ -509,5 +510,285 @@ BEGIN
 END;
 $$;
 REVOKE EXECUTE ON PROCEDURE biblioteca.actualizar_cuenta(integer, varchar, varchar, varchar, boolean, varchar) FROM PUBLIC;
+
+-- ---------------------------------------------------------------------
+-- 8. Carga masiva desde CSV por la API (Hito 6; sección 3.1, puntos 1 y 2;
+--    sección 4: el bibliotecario carga libros y lectores por CSV)
+--    La GUI lee el archivo en el navegador y la API envía su TEXTO a estas
+--    funciones. Aplican la MISMA validación que carga-libros.sql y
+--    carga-lectores.sql del Hito 2 (mismos motivos, mismo orden de reglas,
+--    mismas tablas de paso del esquema carga): las filas válidas entran a
+--    las tablas finales y las rechazadas quedan en carga.rechazo_carga.
+--    Diferencias con los scripts:
+--      - En vez de COPY desde un archivo del servidor, el texto llega como
+--        parámetro y se parte en líneas (sirven finales LF y CRLF).
+--      - Corren con el rol del bibliotecario (SECURITY DEFINER), no con curso.
+--      - Devuelven un resumen en JSON: cargadas, rechazadas, el motivo de
+--        cada rechazo y los totales después de la carga.
+--    El TRUNCATE de las tablas de paso las bloquea hasta el final de la
+--    transacción, así que dos cargas al mismo tiempo se turnan.
+--    Si una fila válida chocara con una restricción (la "última línea de
+--    defensa" del Hito 2), la función falla completa y no carga nada.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION biblioteca.cargar_libros_csv(p_archivo   varchar,
+                                                        p_contenido text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = pg_catalog, biblioteca, pg_temp
+AS $$
+DECLARE
+    v_lineas     integer;
+    v_resultado  jsonb;
+BEGIN
+    IF p_contenido IS NULL OR btrim(p_contenido) = '' THEN
+        RAISE EXCEPTION 'El archivo está vacío';
+    END IF;
+
+    TRUNCATE carga.stg_linea, carga.stg_libro RESTART IDENTITY;
+
+    -- 1. EXTRAER: una fila por línea, con su número (la 1 es el encabezado)
+    INSERT INTO carga.stg_linea (n, linea) OVERRIDING SYSTEM VALUE
+    SELECT t.n, t.linea
+    FROM   regexp_split_to_table(p_contenido, E'\r\n|\r|\n') WITH ORDINALITY AS t(linea, n);
+    GET DIAGNOSTICS v_lineas = ROW_COUNT;
+    IF v_lineas > 5001 THEN
+        RAISE EXCEPTION 'El archivo tiene % líneas: el máximo por carga es 5000 filas y el encabezado', v_lineas;
+    END IF;
+
+    -- 2. TRANSFORMAR: igual que carga-libros.sql
+    INSERT INTO carga.stg_libro (linea_csv, contenido, num_campos, isbn, titulo,
+                                 autor, categoria, anio_publicacion, ejemplares_disponibles)
+    SELECT n,
+           linea,
+           coalesce(array_length(string_to_array(linea, ','), 1), 0),
+           regexp_replace(split_part(linea, ',', 1), '[-\s]', '', 'g'),
+           btrim(regexp_replace(split_part(linea, ',', 2), '\s+', ' ', 'g')),
+           btrim(regexp_replace(split_part(linea, ',', 3), '\s+', ' ', 'g')),
+           initcap(btrim(regexp_replace(split_part(linea, ',', 4), '\s+', ' ', 'g'))),
+           btrim(split_part(linea, ',', 5)),
+           btrim(split_part(linea, ',', 6))
+    FROM   carga.stg_linea
+    WHERE  n > 1
+      AND  btrim(linea) <> '';
+
+    -- 3. VALIDAR: la primera regla que se cumple da el motivo
+    UPDATE carga.stg_libro AS s SET motivo = CASE
+        WHEN (SELECT lower(regexp_replace(replace(replace(linea, chr(65279), ''), ';', ','), '\s', '', 'g'))
+              FROM carga.stg_linea WHERE n = 1)
+             IS DISTINCT FROM 'isbn,titulo,autor,categoria,anio_publicacion,ejemplares_disponibles'
+            THEN 'encabezado no coincide con el esperado (isbn,titulo,autor,categoria,anio_publicacion,ejemplares_disponibles)'
+        WHEN s.contenido LIKE '%"%'
+            THEN 'contiene comillas: no se admiten comas dentro de un campo'
+        WHEN s.num_campos = 1 AND s.contenido LIKE '%;%'
+            THEN 'separador '';'' en lugar de '','' (¿guardado desde Excel en español?)'
+        WHEN s.num_campos <> 6
+            THEN 'tiene ' || s.num_campos || ' columnas, se esperaban 6'
+        WHEN s.isbn = ''                                 THEN 'isbn vacío'
+        WHEN s.isbn !~ '^[0-9]{13}$'                     THEN 'isbn no tiene 13 dígitos'
+        WHEN s.titulo = ''                               THEN 'título vacío'
+        WHEN char_length(s.titulo) > 200                 THEN 'título supera 200 caracteres'
+        WHEN s.autor = ''                                THEN 'autor vacío'
+        WHEN char_length(s.autor) > 120                  THEN 'autor supera 120 caracteres'
+        WHEN s.categoria = ''                            THEN 'categoría vacía'
+        WHEN char_length(s.categoria) > 40               THEN 'categoría supera 40 caracteres'
+        WHEN s.anio_publicacion !~ '^[0-9]{1,4}$'        THEN 'año no numérico'
+        WHEN s.anio_publicacion::integer NOT BETWEEN 1450 AND 2100
+                                                         THEN 'año fuera de rango (1450-2100)'
+        WHEN s.anio_publicacion::integer > extract(year FROM current_date)::integer
+            THEN 'año en el futuro (posterior a ' || extract(year FROM current_date)::integer || ')'
+        WHEN s.ejemplares_disponibles !~ '^-?[0-9]{1,6}$' THEN 'ejemplares no numérico'
+        WHEN s.ejemplares_disponibles::integer < 0        THEN 'ejemplares negativo'
+        WHEN s.ejemplares_disponibles::integer > 100      THEN 'ejemplares supera el máximo por carga (100)'
+        WHEN EXISTS (SELECT 1 FROM biblioteca.libro l WHERE l.isbn = s.isbn)
+                                                         THEN 'isbn ya existe en el catálogo'
+    END;
+
+    -- 4. Duplicados dentro del mismo archivo: se queda la primera aparición
+    UPDATE carga.stg_libro AS s
+    SET    motivo = 'isbn repetido en el archivo (primera aparición: línea ' || p.primera || ')'
+    FROM   (SELECT isbn, min(linea_csv) AS primera
+            FROM   carga.stg_libro
+            WHERE  motivo IS NULL
+            GROUP BY isbn) AS p
+    WHERE  s.motivo IS NULL
+      AND  s.isbn = p.isbn
+      AND  s.linea_csv > p.primera;
+
+    -- 5. CARGAR en el orden de las FK: categoría, autor, libro, libro_autor, ejemplar
+    INSERT INTO biblioteca.categoria (nombre)
+    SELECT DISTINCT ON (lower(categoria)) categoria
+    FROM   carga.stg_libro WHERE motivo IS NULL
+    ORDER BY lower(categoria), linea_csv
+    ON CONFLICT ((lower(nombre))) DO NOTHING;
+
+    INSERT INTO biblioteca.autor (nombre)
+    SELECT DISTINCT ON (lower(trim(autor))) autor
+    FROM   carga.stg_libro WHERE motivo IS NULL
+    ORDER BY lower(trim(autor)), linea_csv
+    ON CONFLICT ((lower(trim(nombre)))) DO NOTHING;
+
+    INSERT INTO biblioteca.libro (isbn, titulo, anio_publicacion, id_categoria)
+    SELECT s.isbn, s.titulo, s.anio_publicacion::smallint, c.id_categoria
+    FROM   carga.stg_libro s
+    JOIN   biblioteca.categoria c ON lower(c.nombre) = lower(s.categoria)
+    WHERE  s.motivo IS NULL;
+
+    INSERT INTO biblioteca.libro_autor (isbn, id_autor)
+    SELECT s.isbn, a.id_autor
+    FROM   carga.stg_libro s
+    JOIN   biblioteca.autor a ON lower(trim(a.nombre)) = lower(trim(s.autor))
+    WHERE  s.motivo IS NULL;
+
+    INSERT INTO biblioteca.ejemplar (isbn, numero_copia)
+    SELECT s.isbn, g.n
+    FROM   carga.stg_libro s
+    CROSS JOIN LATERAL generate_series(1, s.ejemplares_disponibles::integer) AS g(n)
+    WHERE  s.motivo IS NULL;
+
+    -- 6. Bitácora de rechazos
+    INSERT INTO carga.rechazo_carga (archivo, linea, contenido, motivo)
+    SELECT p_archivo, linea_csv, contenido, motivo
+    FROM   carga.stg_libro
+    WHERE  motivo IS NOT NULL;
+
+    -- Resumen para la API
+    SELECT jsonb_build_object(
+             'archivo',    p_archivo,
+             'cargadas',   count(*) FILTER (WHERE motivo IS NULL),
+             'rechazadas', count(*) FILTER (WHERE motivo IS NOT NULL),
+             'rechazos',   coalesce(jsonb_agg(jsonb_build_object('linea', linea_csv,
+                                                                 'motivo', motivo,
+                                                                 'contenido', contenido)
+                                              ORDER BY linea_csv)
+                                    FILTER (WHERE motivo IS NOT NULL), '[]'::jsonb),
+             'totales',    jsonb_build_object(
+                             'libros',     (SELECT count(*) FROM biblioteca.libro),
+                             'ejemplares', (SELECT count(*) FROM biblioteca.ejemplar),
+                             'autores',    (SELECT count(*) FROM biblioteca.autor),
+                             'categorias', (SELECT count(*) FROM biblioteca.categoria)))
+    INTO   v_resultado
+    FROM   carga.stg_libro;
+    RETURN v_resultado;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION biblioteca.cargar_libros_csv(varchar, text) FROM PUBLIC;
+
+-- Lectores: igual que carga-lectores.sql. Cada lector se reparte en usuario
+-- y lector, con su documento como contraseña inicial, guardada como hash
+-- bcrypt (pgcrypto, costo 10), igual que en la carga del Hito 2.
+CREATE OR REPLACE FUNCTION biblioteca.cargar_lectores_csv(p_archivo   varchar,
+                                                          p_contenido text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = pg_catalog, biblioteca, pg_temp
+AS $$
+DECLARE
+    v_lineas     integer;
+    v_resultado  jsonb;
+BEGIN
+    IF p_contenido IS NULL OR btrim(p_contenido) = '' THEN
+        RAISE EXCEPTION 'El archivo está vacío';
+    END IF;
+
+    TRUNCATE carga.stg_linea, carga.stg_lector RESTART IDENTITY;
+
+    INSERT INTO carga.stg_linea (n, linea) OVERRIDING SYSTEM VALUE
+    SELECT t.n, t.linea
+    FROM   regexp_split_to_table(p_contenido, E'\r\n|\r|\n') WITH ORDINALITY AS t(linea, n);
+    GET DIAGNOSTICS v_lineas = ROW_COUNT;
+    IF v_lineas > 5001 THEN
+        RAISE EXCEPTION 'El archivo tiene % líneas: el máximo por carga es 5000 filas y el encabezado', v_lineas;
+    END IF;
+
+    INSERT INTO carga.stg_lector (linea_csv, contenido, num_campos,
+                                  documento, nombres, apellidos, correo, telefono)
+    SELECT n,
+           linea,
+           coalesce(array_length(string_to_array(linea, ','), 1), 0),
+           regexp_replace(split_part(linea, ',', 1), '[.\s]', '', 'g'),
+           btrim(regexp_replace(split_part(linea, ',', 2), '\s+', ' ', 'g')),
+           btrim(regexp_replace(split_part(linea, ',', 3), '\s+', ' ', 'g')),
+           lower(btrim(split_part(linea, ',', 4))),
+           regexp_replace(split_part(linea, ',', 5), '[\s().-]', '', 'g')
+    FROM   carga.stg_linea
+    WHERE  n > 1
+      AND  btrim(linea) <> '';
+
+    UPDATE carga.stg_lector AS s SET motivo = CASE
+        WHEN (SELECT lower(regexp_replace(replace(replace(linea, chr(65279), ''), ';', ','), '\s', '', 'g'))
+              FROM carga.stg_linea WHERE n = 1)
+             IS DISTINCT FROM 'documento,nombres,apellidos,correo,telefono'
+            THEN 'encabezado no coincide con el esperado (documento,nombres,apellidos,correo,telefono)'
+        WHEN s.contenido LIKE '%"%'
+            THEN 'contiene comillas: no se admiten comas dentro de un campo'
+        WHEN s.num_campos = 1 AND s.contenido LIKE '%;%'
+            THEN 'separador '';'' en lugar de '','' (¿guardado desde Excel en español?)'
+        WHEN s.num_campos <> 5
+            THEN 'tiene ' || s.num_campos || ' columnas, se esperaban 5'
+        WHEN s.documento = ''                            THEN 'documento vacío'
+        WHEN s.documento !~ '^[0-9]{6,15}$'              THEN 'documento no numérico o de longitud inválida (6-15 dígitos)'
+        WHEN s.nombres = ''                              THEN 'nombres vacíos'
+        WHEN char_length(s.nombres) > 80                 THEN 'nombres superan 80 caracteres'
+        WHEN s.apellidos = ''                            THEN 'apellidos vacíos'
+        WHEN char_length(s.apellidos) > 80               THEN 'apellidos superan 80 caracteres'
+        WHEN s.correo = ''                               THEN 'correo vacío'
+        WHEN s.correo !~ '^[^@ ]+@[^@ ]+\.[^@ ]+$'       THEN 'correo mal formado'
+        WHEN char_length(s.correo) > 120                 THEN 'correo supera 120 caracteres'
+        WHEN s.telefono = ''                             THEN 'teléfono vacío'
+        WHEN s.telefono !~ '^[0-9]{7,15}$'               THEN 'teléfono no numérico o de longitud inválida (7-15 dígitos)'
+        WHEN EXISTS (SELECT 1 FROM biblioteca.usuario u WHERE u.documento = s.documento)
+            THEN 'documento ya registrado (perfil '
+                 || (SELECT u.perfil FROM biblioteca.usuario u WHERE u.documento = s.documento) || ')'
+        WHEN EXISTS (SELECT 1 FROM biblioteca.usuario u WHERE u.correo = s.correo)
+            THEN 'correo ya registrado por otro usuario'
+    END;
+
+    UPDATE carga.stg_lector AS s
+    SET    motivo = 'documento repetido en el archivo (primera aparición: línea ' || p.primera || ')'
+    FROM   (SELECT documento, min(linea_csv) AS primera
+            FROM   carga.stg_lector WHERE motivo IS NULL GROUP BY documento) AS p
+    WHERE  s.motivo IS NULL AND s.documento = p.documento AND s.linea_csv > p.primera;
+
+    UPDATE carga.stg_lector AS s
+    SET    motivo = 'correo repetido en el archivo (primera aparición: línea ' || p.primera || ')'
+    FROM   (SELECT correo, min(linea_csv) AS primera
+            FROM   carga.stg_lector WHERE motivo IS NULL GROUP BY correo) AS p
+    WHERE  s.motivo IS NULL AND s.correo = p.correo AND s.linea_csv > p.primera;
+
+    INSERT INTO biblioteca.usuario (documento, nombres, apellidos, correo, contrasena_hash, perfil)
+    SELECT documento, nombres, apellidos, correo,
+           public.crypt(documento, public.gen_salt('bf', 10)),
+           'lector'
+    FROM   carga.stg_lector
+    WHERE  motivo IS NULL;
+
+    INSERT INTO biblioteca.lector (id_usuario, telefono)
+    SELECT u.id_usuario, s.telefono
+    FROM   carga.stg_lector s
+    JOIN   biblioteca.usuario u ON u.documento = s.documento
+    WHERE  s.motivo IS NULL;
+
+    INSERT INTO carga.rechazo_carga (archivo, linea, contenido, motivo)
+    SELECT p_archivo, linea_csv, contenido, motivo
+    FROM   carga.stg_lector
+    WHERE  motivo IS NOT NULL;
+
+    SELECT jsonb_build_object(
+             'archivo',    p_archivo,
+             'cargadas',   count(*) FILTER (WHERE motivo IS NULL),
+             'rechazadas', count(*) FILTER (WHERE motivo IS NOT NULL),
+             'rechazos',   coalesce(jsonb_agg(jsonb_build_object('linea', linea_csv,
+                                                                 'motivo', motivo,
+                                                                 'contenido', contenido)
+                                              ORDER BY linea_csv)
+                                    FILTER (WHERE motivo IS NOT NULL), '[]'::jsonb),
+             'totales',    jsonb_build_object(
+                             'lectores', (SELECT count(*) FROM biblioteca.lector)))
+    INTO   v_resultado
+    FROM   carga.stg_lector;
+    RETURN v_resultado;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION biblioteca.cargar_lectores_csv(varchar, text) FROM PUBLIC;
 
 COMMIT;

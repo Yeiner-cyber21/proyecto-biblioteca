@@ -46,6 +46,10 @@ export function manejarError(err, req, res, _next) {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'El cuerpo no es un JSON válido' });
   }
+  // Cuerpo de más de 1 MB (app.js), por ejemplo un CSV demasiado grande
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'El archivo es demasiado grande: el máximo es 1 MB' });
+  }
   // RAISE EXCEPTION de un procedimiento o del trigger (P0001): es una regla
   // de negocio, y su mensaje ya está escrito para personas.
   if (err.code === 'P0001') {
@@ -72,4 +76,21 @@ export function manejarError(err, req, res, _next) {
 // Datos obligatorios del cuerpo: responde 400 antes de ir a la base
 export function faltantes(cuerpo, campos) {
   return campos.filter((c) => cuerpo?.[c] === undefined || cuerpo?.[c] === null || cuerpo?.[c] === '');
+}
+
+// Cuerpo de una carga CSV (Hito 6): { archivo, contenido }, donde contenido
+// es el texto del archivo que leyó la GUI. Devuelve { error } o los datos.
+export function archivoCsv(cuerpo) {
+  const falta = faltantes(cuerpo, ['archivo', 'contenido']);
+  if (falta.length > 0) return { error: `Faltan datos: ${falta.join(', ')}` };
+  const { archivo, contenido } = cuerpo;
+  if (typeof archivo !== 'string' || typeof contenido !== 'string') {
+    return { error: 'archivo y contenido deben ser texto' };
+  }
+  const nombre = archivo.trim();
+  if (nombre === '' || nombre.length > 200) {
+    return { error: 'El nombre del archivo debe tener entre 1 y 200 caracteres' };
+  }
+  if (contenido.trim() === '') return { error: 'El archivo está vacío' };
+  return { archivo: nombre, contenido };
 }

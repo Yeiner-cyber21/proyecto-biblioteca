@@ -187,6 +187,14 @@ GRANT EXECUTE ON PROCEDURE
 -- currval, pero no nextval ni setval.
 GRANT SELECT ON SEQUENCE biblioteca.prestamo_id_prestamo_seq TO g9_bibliotecario;
 
+-- Carga masiva de libros y lectores desde CSV (Hito 6): solo con las
+-- funciones de carga, que aplican la validación del Hito 2 y dejan los
+-- rechazos en la bitácora carga.rechazo_carga.
+GRANT EXECUTE ON FUNCTION
+      biblioteca.cargar_libros_csv(varchar, text),
+      biblioteca.cargar_lectores_csv(varchar, text)
+      TO g9_bibliotecario;
+
 -- =====================================================================
 -- 7. g9_administrador: las cuentas de bibliotecario y auditor
 --    Las lee por una vista que no tiene la columna del hash, y las crea y

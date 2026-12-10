@@ -10,6 +10,7 @@ Scripts SQL que PostgreSQL ejecuta automáticamente **una sola vez**, en orden a
                      -- No carga datos: los datos se cargan después, a mano (README, sección 2).
 03_programacion.sql  -- Funciones, procedimientos y trigger del Hito 4 (igual a scripts/programacion.sql).
 04_objetos_api.sql   -- Hito 5: vistas de los 4 reportes y de la API, y rutinas SECURITY DEFINER
+                     --   (Hito 6: también las funciones de la carga CSV por la API)
                      -- que usa la API (igual a scripts/objetos-api.sql).
 05_roles.sql         -- Hito 5: roles g9_* y permisos por perfil (igual a scripts/roles.sql).
 ```
