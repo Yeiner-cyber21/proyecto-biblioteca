@@ -8,7 +8,7 @@
 -- pueden borrar (ningún rol tiene DELETE: la baja es inactivar), así que
 -- este script los borra como curso para poder repetir la colección.
 -- Desde el Hito 6 también borra lo que carga probar-carga-csv.js (libros
--- 97899990001…, lectores 99990001… y sus rechazos en la bitácora).
+-- 97899990003…, lectores 99990003… y sus rechazos en la bitácora).
 -- No toca nada más: solo filas con los identificadores de prueba.
 --
 -- Uso (PowerShell, desde la carpeta del proyecto), ANTES de cada corrida:
@@ -43,18 +43,18 @@ DELETE FROM biblioteca.usuario WHERE documento IN ('9999000001', '9999000002', '
 
 -- Hito 6: lo que carga probar-carga-csv.js
 DELETE FROM biblioteca.prestamo
-WHERE  isbn LIKE '97899990001%'
-   OR  id_lector IN (SELECT id_usuario FROM biblioteca.usuario WHERE documento LIKE '99990001%');
-DELETE FROM biblioteca.libro_autor WHERE isbn LIKE '97899990001%';
-DELETE FROM biblioteca.ejemplar    WHERE isbn LIKE '97899990001%';
-DELETE FROM biblioteca.libro       WHERE isbn LIKE '97899990001%';
+WHERE  isbn LIKE '97899990003%'
+   OR  id_lector IN (SELECT id_usuario FROM biblioteca.usuario WHERE documento LIKE '99990003%');
+DELETE FROM biblioteca.libro_autor WHERE isbn LIKE '97899990003%';
+DELETE FROM biblioteca.ejemplar    WHERE isbn LIKE '97899990003%';
+DELETE FROM biblioteca.libro       WHERE isbn LIKE '97899990003%';
 DELETE FROM biblioteca.autor a
 WHERE  a.nombre LIKE '%Prueba API CSV'
   AND  NOT EXISTS (SELECT 1 FROM biblioteca.libro_autor la WHERE la.id_autor = a.id_autor);
 DELETE FROM biblioteca.categoria c
 WHERE  lower(c.nombre) = 'prueba api csv'
   AND  NOT EXISTS (SELECT 1 FROM biblioteca.libro l WHERE l.id_categoria = c.id_categoria);
-DELETE FROM biblioteca.usuario WHERE documento LIKE '99990001%';
+DELETE FROM biblioteca.usuario WHERE documento LIKE '99990003%';
 DELETE FROM carga.rechazo_carga WHERE archivo LIKE 'prueba-api-%';
 
 COMMIT;
