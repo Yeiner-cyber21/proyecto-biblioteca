@@ -41,6 +41,7 @@ Cada fila es un objeto del esquema y cada columna un rol (la tabla está transpu
 | **Funciones** (`SECURITY DEFINER`) | | | | | |
 | `cuenta_para_login` (devuelve el hash) | `EXECUTE` | — | — | — | — |
 | `historial_lector` | — | `EXECUTE` | `EXECUTE` | — | — |
+| `cargar_libros_csv`, `cargar_lectores_csv` (Hito 6: la carga CSV desde la GUI) | — | — | `EXECUTE` | — | — |
 | **Procedimientos** (`SECURITY DEFINER`) | | | | | |
 | `registrar_prestamo`, `registrar_devolucion` (Hito 4) | — | — | `EXECUTE` | — | — |
 | `registrar_libro`, `actualizar_libro` | — | — | `EXECUTE` | — | — |

@@ -10,7 +10,7 @@
 | **Hito 3** (entregado el 24/11/2026) | Documento de normalización, esquema actualizado en `postgres/init/` y migración `normalizacion.sql`; talleres S18, S19 y S20 (S17 a S20) |
 | **Hito 4** (entregado el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
 | **Hito 5** (entregado; fecha límite 10/12/2026) | Roles de PostgreSQL por perfil, API REST en Node.js con login bcrypt y documentación OpenAPI, colección de pruebas y la GUI de los 4 perfiles; laboratorios S25 y S26 |
-| **Hito 6** (sustentación, S28 y S29) | La GUI de los 4 perfiles, este README como guía de instalación y la demo en vivo; `preparar-demo.sql` deja la base lista antes de empezar |
+| **Hito 6** (sustentación, S28 y S29) | La GUI de los 4 perfiles, con la carga CSV del bibliotecario; este README como guía de instalación, y la demo en vivo con `preparar-demo.sql` para dejar la base lista |
 | **Motor** | PostgreSQL 16 sobre el entorno Docker del curso (probado en Windows con PowerShell 5.1) |
 
 Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron.
@@ -25,8 +25,8 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 | **Hito 3**: normalización | S17 a S20 | [`postgres/scripts/hito3/`](postgres/scripts/hito3/) (talleres en [`taller-S18/`](postgres/scripts/hito3/taller-S18/), [`taller-S19/`](postgres/scripts/hito3/taller-S19/) y [`taller-S20/`](postgres/scripts/hito3/taller-S20/)) | [`docs/hito3/`](docs/hito3/): **documento de normalización**, evidencias y talleres S18, S19 y S20 | Secciones 10 a 13 |
 | **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
 | **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** y evidencias con capturas | Sección 16 |
-| **Hito 6**: integración y sustentación | S28 y S29 | [`postgres/scripts/hito6/preparar-demo.sql`](postgres/scripts/hito6/preparar-demo.sql): deja la base lista para la demo en vivo | — | Sección 2 (paso 8) y sección 16.3 |
-| Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 17 |
+| **Hito 6**: integración y sustentación | S28 y S29 | [`postgres/scripts/hito6/`](postgres/scripts/hito6/): pruebas de la carga CSV y preparación de la demo; la carga CSV de la API y la GUI en [`node/proyecto/`](node/proyecto/) | — | Sección 17 |
+| Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 18 |
 
 ## Contenido
 
@@ -60,9 +60,13 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 
 16. [Hito 5: roles, permisos y API REST](#16-hito-5-roles-permisos-y-api-rest)
 
+**Hito 6 (S28 y S29)**
+
+17. [Hito 6: integración y sustentación](#17-hito-6-integración-y-sustentación)
+
 **Cierre**
 
-17. [Lecciones aprendidas](#17-lecciones-aprendidas)
+18. [Lecciones aprendidas](#18-lecciones-aprendidas)
 
 ---
 
@@ -82,7 +86,7 @@ proyecto-biblioteca/
 │   │   ├── 04_objetos_api.sql         ← Hito 5: vistas (reportes y API) y rutinas de la API (igual a scripts/objetos-api.sql)
 │   │   └── 05_roles.sql               ← Hito 5: roles g9_* y permisos (igual a scripts/roles.sql)
 │   ├── scripts/                       ← se ejecutan a mano (dentro del contenedor: /scripts)
-│   │   ├── datos/                     ← 4 CSV semilla del curso + CSV propio del grupo
+│   │   ├── datos/                     ← 4 CSV semilla del curso, el CSV propio del grupo y libros_demo.csv (la demo)
 │   │   ├── programacion.sql           ← HITO 4: funciones, procedimientos y trigger (ruta que pide la entrega)
 │   │   ├── pruebas-programacion.sql   ← HITO 4: un caso que pasa y uno que falla por regla
 │   │   ├── objetos-api.sql            ← HITO 5: vistas y rutinas SECURITY DEFINER que usa la API
@@ -123,6 +127,7 @@ proyecto-biblioteca/
 │   │   │   ├── limpiar-pruebas-api.sql ← borra lo que crea probar-api.js, para repetirla
 │   │   │   └── conteos.sql            ← conteos para comprobar el respaldo
 │   │   └── hito6/                     ← HITO 6 (S28 y S29)
+│   │       ├── pruebas-carga-csv.sql  ← la carga CSV por la API, probada en la base con cada rol
 │   │       └── preparar-demo.sql      ← deja la base lista para la demo en vivo (el mismo día)
 │   ├── backups/                       ← el respaldo .dump (no se sube a GitHub)
 │   └── data/                          ← datos internos de PostgreSQL (no se suben a GitHub)
@@ -132,6 +137,7 @@ proyecto-biblioteca/
 │   ├── public/                        ← la GUI de los 4 perfiles (solo fetch a la API)
 │   ├── pruebas.http                   ← colección de pruebas (REST Client)
 │   ├── probar-api.js                  ← la misma colección, ejecutable (78 casos)
+│   ├── probar-carga-csv.js            ← HITO 6: pruebas de la carga CSV por la API (17 casos)
 │   └── README.md                      ← cómo se levanta, endpoints, cuentas de prueba
 └── docs/
     ├── hito2/                         ← HITO 2
@@ -225,13 +231,21 @@ docker compose exec node node probar-api.js
 ```
 La batería de permisos muestra 21 `ERROR`, todos esperados. La colección de la API termina en `78 de 78`. La GUI queda en `http://localhost:3000/` y la documentación en `http://localhost:3000/docs`.
 
-**8. Hito 6: preparar la demo en vivo.** Se corre el mismo día de la sustentación, poco antes de empezar, y después de cada ensayo. Borra lo que crea la demo (el libro, el lector y la cuenta del guion), reactiva lo que se haya dado de baja, vuelve a crear los préstamos de prueba con las fechas de hoy y restablece las cuentas de prueba:
+**8. Hito 6: la carga CSV desde la aplicación** (sección 17). Una base creada desde cero ya trae las funciones de carga y su permiso (`04_objetos_api.sql` y `05_roles.sql`). En una base creada antes se instalan corriendo otra vez `objetos-api.sql` y `roles.sql` (paso 7) y `docker compose restart node`. Después, las dos baterías de la carga:
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/pruebas-carga-csv.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql
+docker compose exec node node probar-carga-csv.js
+```
+La primera muestra 4 `ERROR`, todos esperados, y termina en `ROLLBACK`. La segunda termina en `17 de 17`.
+
+**9. Hito 6: preparar la demo en vivo.** Se corre el mismo día de la sustentación, poco antes de empezar, y después de cada ensayo. Borra lo que crea la demo (los libros de prueba, el lector, la cuenta y los rechazos de las cargas hechas desde la aplicación), reactiva lo que se haya dado de baja, vuelve a crear los préstamos de prueba con las fechas de hoy y restablece las cuentas de prueba:
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/preparar-demo.sql
 ```
 Al final debe mostrar `37 | 104 | 20 | 30 | 10 | 5 | 0`. Las cuentas de los 4 perfiles están en la sección 16.2.
 
-**9. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
+**10. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
 
 **Reiniciar la base desde cero.** Hace falta para probar `init/` completo, porque solo corre con la base vacía. **Borra todos los datos.**
 ```powershell
@@ -267,6 +281,7 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 09/12/2026 | **Hito 5 completo.** Matriz de permisos revisada contra la sección 4 del documento del proyecto (`docs/hito5/hito5-matriz-permisos.md`): el bibliotecario ya no ve reportes y gestiona lectores; el administrador solo maneja cuentas de bibliotecario y auditor; el rol del login (`g9_autenticador`) solo lee un hash. `objetos-api.sql` (vistas y rutinas `SECURITY DEFINER`) y `roles.sql` en `init/` como `04_` y `05_`, porque la versión anterior fallaba en una base vacía. API REST en `node/proyecto/` (Express 5.1, un pool por rol, login con bcrypt, OpenAPI en `/docs`), colección `pruebas.http` y `probar-api.js` (78 de 78), GUI de los 4 perfiles y respaldo con `pg_dump`/`pg_restore` comprobado en una base `copia`. Probado en el entorno Docker del curso con Node.js 26 y una base vacía. |
 | 09/12/2026 | **Hito 5 corrido en el Docker del grupo.** `objetos-api.sql` y `roles.sql` sobre la base del grupo, la batería de permisos con sus 21 rechazos esperados, la API arrancando con Node.js 26 y los 5 roles, la colección `probar-api.js` con 78 de 78, el respaldo restaurado en `copia` con los mismos conteos y permisos, y las capturas de `/docs` y de la GUI con los 4 perfiles. Todo en `docs/hito5/hito5-evidencias.md`. Se corrigió un detalle de la GUI: al cerrar sesión seguía visible el nombre del usuario. |
 | 09/12/2026 | **Preparación del Hito 6.** `postgres/scripts/hito6/preparar-demo.sql` deja la base lista para la demo en vivo y se puede repetir después de cada ensayo: borra el libro, el lector y la cuenta que crea la demo, reactiva lo dado de baja, vuelve a crear los 30 préstamos de prueba con las fechas del día y restablece las cuentas de prueba (probado: `37 \| 104 \| 20 \| 30 \| 10 \| 5 \| 0`, dos veces seguidas). Se corrigió la palabra "cifrada" en la bitácora: la contraseña se guarda como hash, que es de un solo sentido. |
+| 10/12/2026 | **Hito 6: carga CSV desde la aplicación.** El bibliotecario carga libros y lectores con el botón «Cargar CSV» de la GUI. Funciones `cargar_libros_csv` y `cargar_lectores_csv` (`objetos-api.sql`, sección 8) con las mismas reglas de la carga del Hito 2, permiso solo para `g9_bibliotecario`, rutas `POST /libros/carga-csv` y `POST /lectores/carga-csv`, y dos baterías: `hito6/pruebas-carga-csv.sql` (4 errores esperados) y `probar-carga-csv.js` (17 de 17). Los 5 CSV del curso cargados por la función dan lo mismo que la carga del Hito 2, fila por fila. `probar-api.js` sigue en 78 de 78 y los permisos en 21 rechazos. Archivo de la demo: `datos/libros_demo.csv`. |
 
 ---
 
@@ -337,6 +352,8 @@ Las seis etapas de cada script, todas dentro de una transacción (`BEGIN … COM
 6. **Registrar** las rechazadas en `carga.rechazo_carga`, con archivo, línea, contenido original y motivo.
 
 **Criterios:** [`docs/hito2/mapeo-y-criterios.md`](docs/hito2/mapeo-y-criterios.md). Resumen: la carga masiva **solo da de alta** (nunca actualiza), solo corrige lo mecánico y rechaza todo lo demás con un motivo legible.
+
+**Desde el Hito 6**, el bibliotecario hace esta misma carga desde la aplicación, con el botón «Cargar CSV»: las mismas reglas, los mismos motivos y la misma bitácora (sección 17).
 
 **Resultados, desde una base vacía y en el orden de la sección 2:**
 
@@ -738,7 +755,7 @@ La matriz está en [`docs/hito5/hito5-matriz-permisos.md`](docs/hito5/hito5-matr
 |---|---|---|
 | `g9_autenticador` | Ejecutar `cuenta_para_login` (el hash de una cuenta, para el login) | Todo lo demás |
 | `g9_lector` | Leer la vista `catalogo`; su historial con `historial_lector` | Leer cualquier tabla, ver a otros lectores |
-| `g9_bibliotecario` | Libros, copias y lectores (por procedimientos y permisos por columna); préstamos y devoluciones solo con los procedimientos del Hito 4 | `DELETE`; `INSERT` directo en `prestamo`; ver reportes o cuentas |
+| `g9_bibliotecario` | Libros, copias y lectores (por procedimientos y permisos por columna); préstamos y devoluciones solo con los procedimientos del Hito 4; desde el Hito 6, la carga CSV con `cargar_libros_csv` y `cargar_lectores_csv` | `DELETE`; `INSERT` directo en `prestamo`; ver reportes o cuentas |
 | `g9_administrador` | Leer la vista `cuentas` (sin hash); crear y modificar cuentas de bibliotecario y auditor | Libros, préstamos, reportes; leer hashes; crear administradores |
 | `g9_auditor` | Leer las 4 vistas de reportes | Leer cualquier tabla; modificar algo |
 
@@ -787,7 +804,7 @@ Está en `node/proyecto/public/`, y la sirve la misma API en `http://localhost:3
 | Perfil | Lo que ve |
 |---|---|
 | Lector | El catálogo con su disponibilidad y sus préstamos, con su mora |
-| Bibliotecario | Préstamos y devoluciones, libros (alta, edición, copias, baja) y lectores (alta, edición, baja, historial) |
+| Bibliotecario | Préstamos y devoluciones, libros (alta, edición, copias, baja) y lectores (alta, edición, baja, historial); desde el Hito 6, la carga CSV de libros y de lectores (sección 17) |
 | Administrador | Las cuentas de bibliotecario y auditor |
 | Auditor | Los 4 reportes; la lista de mora tiene el botón "Enviar notificación", que no envía nada (sección 3.1 del documento del proyecto) |
 
@@ -819,7 +836,36 @@ Los conteos de `curso` y `copia` deben coincidir, también los de los permisos. 
 
 ---
 
-## 17. Lecciones aprendidas
+## 17. Hito 6: integración y sustentación
+
+**Lo que califica la rúbrica** (documento del proyecto, sección 9): la GUI funcional para los 4 perfiles (sección 16.3), este README como guía para levantar el proyecto desde cero (sección 2), la demo en vivo coherente con los hitos anteriores y, de forma individual, las respuestas a las preguntas.
+
+### 17.1 La carga CSV desde la aplicación
+
+La sección 4 del documento del proyecto le da al bibliotecario la carga masiva de libros y lectores por CSV. Hasta el Hito 5 se hacía con los scripts de la sección 5, como `curso`. Desde el Hito 6, el bibliotecario la hace desde la GUI, con el botón **Cargar CSV** de las pestañas Libros y Lectores:
+
+1. El navegador lee el archivo y la GUI envía su texto a `POST /libros/carga-csv` o `POST /lectores/carga-csv`.
+2. La API revisa que llegue un archivo con contenido (400 si no; 413 si pasa de 1 MB) y llama, con el rol `g9_bibliotecario`, a la función `cargar_libros_csv` o `cargar_lectores_csv` ([`objetos-api.sql`](postgres/scripts/objetos-api.sql), sección 8).
+3. La función aplica **las mismas reglas que los scripts del Hito 2**, en el mismo orden y con las mismas tablas de paso. Las filas válidas entran a las tablas finales y las rechazadas quedan en `carga.rechazo_carga` con su motivo. Devuelve cuántas filas cargó, cuántas rechazó y el motivo de cada rechazo, y la GUI lo muestra en una tabla.
+
+| Prueba | Resultado |
+|---|---|
+| Los 5 CSV del curso cargados con las funciones en una base nueva, comparados fila por fila con la carga del Hito 2 | Idénticos: los mismos 37 libros, 20 lectores y 18 rechazos, con los mismos motivos |
+| [`hito6/pruebas-carga-csv.sql`](postgres/scripts/hito6/pruebas-carga-csv.sql): los CSV con errores del curso, un archivo con finales CRLF y marca BOM, el mismo archivo dos veces, un encabezado equivocado, lectores nuevos y los perfiles que no pueden cargar | 4 `ERROR`, todos esperados: el archivo vacío y 3 `permission denied`. Termina en `ROLLBACK` |
+| [`probar-carga-csv.js`](node/proyecto/probar-carga-csv.js): quién puede cargar, lo que revisa la API y lo que responde la base | 17 de 17 |
+| `probar-api.js` y `pruebas-permisos.sql`, después del cambio | 78 de 78 y 21 rechazos esperados, como antes |
+
+Decisiones:
+- **Las reglas son las del Hito 2.** La función repite la validación de `carga-libros.sql` y `carga-lectores.sql` en lugar de cambiar los scripts ya entregados; la comparación fila por fila comprueba que dan lo mismo.
+- **Las tablas de paso también.** El `TRUNCATE` del comienzo las bloquea hasta el final de la transacción, así que dos cargas al mismo tiempo se turnan.
+- **El bibliotecario no recibe permisos sobre `usuario` ni sobre el esquema `carga`:** solo `EXECUTE` sobre las dos funciones, que son `SECURITY DEFINER`.
+- **La contraseña inicial de un lector cargado es su documento**, guardada como hash bcrypt (pgcrypto, costo 10), igual que en el Hito 2.
+
+### 17.2 La demo en vivo
+
+[`postgres/scripts/datos/libros_demo.csv`](postgres/scripts/datos/libros_demo.csv) es el archivo de la demo: 4 libros válidos y 3 filas con errores (un ISBN de 12 dígitos, los ejemplares escritos en letras y un ISBN que ya está en el catálogo). [`hito6/preparar-demo.sql`](postgres/scripts/hito6/preparar-demo.sql) deja la base lista antes de empezar y después de cada ensayo (sección 2, paso 9). La API ahora tiene 22 rutas y 30 operaciones documentadas en `/docs`.
+
+## 18. Lecciones aprendidas
 
 - **PowerShell no es bash.** `rm -rf` no existe: se usa `Remove-Item -Recurse -Force`. Un comando pegado varias veces en la misma línea falla, así que se copia y ejecuta **uno a la vez**.
 - **`docker compose` se ejecuta desde la carpeta del `docker-compose.yml`.** De lo contrario aparece `no configuration file provided`.

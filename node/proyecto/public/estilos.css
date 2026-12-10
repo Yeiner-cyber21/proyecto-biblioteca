@@ -156,3 +156,6 @@ h3 { font-size: 16px; }
   main { padding: 12px 16px; }
   th, td { padding: 6px; }
 }
+
+/* Carga CSV (Hito 6): el encabezado esperado */
+.tarjeta code { background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: 0.92em; word-break: break-all; }

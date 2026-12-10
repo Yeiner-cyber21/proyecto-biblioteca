@@ -43,6 +43,14 @@ Si aparece `password authentication failed for user "g9_…"`, faltan los roles:
 
   Debe terminar en `78 de 78 pruebas dieron el código esperado`.
 
+  La carga CSV (Hito 6) tiene su propia colección, que se corre después del mismo `limpiar-pruebas-api.sql`:
+
+  ```powershell
+  docker compose exec node node probar-carga-csv.js
+  ```
+
+  Debe terminar en `17 de 17 pruebas dieron el código esperado`.
+
 ## Cuentas de prueba
 
 La contraseña inicial es el documento, guardada como hash bcrypt:
@@ -71,6 +79,7 @@ Los lectores vienen de la carga CSV, la bibliotecaria de `datos-prueba.sql`, y e
 | `POST` | `/libros/{isbn}/activar` | bibliotecario | `UPDATE libro SET activo = true` |
 | `POST` | `/libros/{isbn}/copias` | bibliotecario | `INSERT INTO ejemplar` (la siguiente copia) |
 | `PATCH` | `/libros/{isbn}/copias/{n}` | bibliotecario | `UPDATE ejemplar SET estado` (permiso por columna) |
+| `POST` | `/libros/carga-csv` | bibliotecario | `cargar_libros_csv(archivo, contenido)` (Hito 6): la validación de la carga del Hito 2 |
 | `GET` | `/lectores?q=` | bibliotecario | `SELECT` en `lectores_detalle` (sin contraseñas) |
 | `GET` | `/lectores/{documento}` | bibliotecario | `lectores_detalle` |
 | `POST` | `/lectores` | bibliotecario | bcrypt en la API + `CALL registrar_lector` |
@@ -78,6 +87,7 @@ Los lectores vienen de la carga CSV, la bibliotecaria de `datos-prueba.sql`, y e
 | `DELETE` | `/lectores/{documento}` | bibliotecario | `CALL cambiar_estado_lector(…, false)` (baja) |
 | `POST` | `/lectores/{documento}/activar` | bibliotecario | `CALL cambiar_estado_lector(…, true)` |
 | `GET` | `/lectores/{documento}/prestamos` | bibliotecario | `historial_lector(documento)` |
+| `POST` | `/lectores/carga-csv` | bibliotecario | `cargar_lectores_csv(archivo, contenido)` (Hito 6): contraseña inicial = documento, como hash bcrypt |
 | `GET` | `/prestamos?estado=&documento=` | bibliotecario | `SELECT` en `prestamos_detalle` |
 | `GET` | `/prestamos/{id}` | bibliotecario | `prestamos_detalle` |
 | `POST` | `/prestamos` | bibliotecario | `CALL registrar_prestamo` (Hito 4) + `currval`, en una transacción |
@@ -95,6 +105,7 @@ Errores (S24, sección 8.4; `src/errores.js`):
 - **403:** el perfil no puede, o la base dijo `permission denied`.
 - **404:** no existe.
 - **409:** clave repetida.
+- **413:** el cuerpo pasa de 1 MB (por ejemplo, un CSV demasiado grande).
 - **422:** una regla de negocio de la base (`RAISE EXCEPTION`), con su mensaje.
 - **500:** sin detalles para el cliente.
 
@@ -105,6 +116,7 @@ package.json         dependencias con versión exacta; "dev" usa nodemon
 package-lock.json    versiones exactas de todo (npm install da lo mismo en todos los equipos)
 pruebas.http         colección de pruebas (REST Client)
 probar-api.js        la misma colección, ejecutable: compara cada código HTTP
+probar-carga-csv.js  Hito 6: pruebas de la carga CSV (POST /libros/carga-csv y /lectores/carga-csv)
 public/              la GUI: index.html, app.js, estilos.css (solo fetch a la API)
 src/
   app.js             arma Express: JSON, GUI, documentación, rutas, 404, errores

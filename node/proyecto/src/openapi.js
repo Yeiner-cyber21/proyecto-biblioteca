@@ -269,8 +269,44 @@ export const especificacion = swaggerJSDoc({
             contrasena: { type: 'string', minLength: 8 },
           },
         },
+        ArchivoCsv: {
+          type: 'object',
+          required: ['archivo', 'contenido'],
+          description: 'Un archivo CSV leído por la GUI: su nombre y su texto completo, con el encabezado en la primera línea.',
+          properties: {
+            archivo: { type: 'string', maxLength: 200, example: 'libros_demo.csv' },
+            contenido: { type: 'string', description: 'El texto del archivo (UTF-8; finales de línea LF o CRLF). Máximo 5000 filas.' },
+          },
+        },
+        ResultadoCarga: {
+          type: 'object',
+          properties: {
+            archivo: { type: 'string', example: 'libros_demo.csv' },
+            cargadas: { type: 'integer', example: 4 },
+            rechazadas: { type: 'integer', example: 3 },
+            rechazos: {
+              type: 'array',
+              description: 'Cada fila rechazada, con su número de línea en el archivo y el motivo. También quedan en carga.rechazo_carga.',
+              items: {
+                type: 'object',
+                properties: {
+                  linea: { type: 'integer', example: 6 },
+                  motivo: { type: 'string', example: 'isbn no tiene 13 dígitos' },
+                  contenido: { type: 'string', example: '978999900002,Delirio,Laura Restrepo,Novela,2004,1' },
+                },
+              },
+            },
+            totales: {
+              type: 'object',
+              description: 'Libros: libros, ejemplares, autores y categorías. Lectores: lectores. Después de la carga.',
+              additionalProperties: { type: 'integer' },
+              example: { libros: 41, ejemplares: 110, autores: 37, categorias: 10 },
+            },
+          },
+        },
       },
       responses: {
+        MuyGrande: respuesta('El cuerpo supera 1 MB (413)'),
         Invalido: respuesta('Datos inválidos (400)'),
         NoAutenticado: respuesta('Falta iniciar sesión o las credenciales no son válidas (401)'),
         Prohibido: respuesta('El perfil no puede hacer esta operación (403)'),

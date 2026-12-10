@@ -9,10 +9,13 @@
 --   docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/preparar-demo.sql
 --
 -- Qué hace:
---   1. Borra lo que crea la demo: el libro 9789999000010 ("Los ejércitos"),
---      el lector 1000000099 y la cuenta de bibliotecario 2000000099, con
---      sus préstamos. Por la API no se pueden borrar (ningún rol tiene
---      DELETE), por eso lo hace curso.
+--   1. Borra lo que crea la demo: los libros de prueba (ISBN 9789999…, como
+--      "Los ejércitos" y los de libros_demo.csv), los autores y categorías
+--      que quedan sin libros, el lector 1000000099, la cuenta de
+--      bibliotecario 2000000099, sus préstamos y los rechazos de las cargas
+--      CSV hechas desde la aplicación (las del Hito 2 guardan la ruta
+--      completa del archivo, /scripts/datos/…, y se conservan). Por la API
+--      no se pueden borrar (ningún rol tiene DELETE), por eso lo hace curso.
 --   2. Reactiva los libros, copias y lectores que se hayan dado de baja en
 --      un ensayo (en los datos del proyecto todos están activos).
 --   3. Borra lo que deja probar-api.js (hito5/limpiar-pruebas-api.sql).
@@ -36,18 +39,23 @@ BEGIN;
 
 -- 1. Lo que crea la demo del guion
 DELETE FROM biblioteca.prestamo
-WHERE  isbn = '9789999000010'
+WHERE  isbn LIKE '9789999%'
    OR  id_lector        IN (SELECT id_usuario FROM biblioteca.usuario WHERE documento = '1000000099')
    OR  id_bibliotecario IN (SELECT id_usuario FROM biblioteca.usuario WHERE documento = '2000000099');
 
-DELETE FROM biblioteca.libro_autor WHERE isbn = '9789999000010';
-DELETE FROM biblioteca.ejemplar    WHERE isbn = '9789999000010';
-DELETE FROM biblioteca.libro       WHERE isbn = '9789999000010';
+DELETE FROM biblioteca.libro_autor WHERE isbn LIKE '9789999%';
+DELETE FROM biblioteca.ejemplar    WHERE isbn LIKE '9789999%';
+DELETE FROM biblioteca.libro       WHERE isbn LIKE '9789999%';
 
--- El autor de la demo, si ya no tiene libros
+-- Los autores y las categorías que quedaron sin libros (en los datos del
+-- proyecto, todos tienen al menos uno)
 DELETE FROM biblioteca.autor a
-WHERE  lower(a.nombre) = 'evelio rosero'
-  AND  NOT EXISTS (SELECT 1 FROM biblioteca.libro_autor la WHERE la.id_autor = a.id_autor);
+WHERE  NOT EXISTS (SELECT 1 FROM biblioteca.libro_autor la WHERE la.id_autor = a.id_autor);
+DELETE FROM biblioteca.categoria c
+WHERE  NOT EXISTS (SELECT 1 FROM biblioteca.libro l WHERE l.id_categoria = c.id_categoria);
+
+-- Los rechazos de las cargas CSV hechas desde la aplicación
+DELETE FROM carga.rechazo_carga WHERE archivo NOT LIKE '/%';
 
 -- El lector y la cuenta de la demo (ON DELETE CASCADE borra su fila en
 -- lector o bibliotecario)
