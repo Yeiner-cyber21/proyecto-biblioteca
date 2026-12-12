@@ -11,7 +11,7 @@
 //   docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql
 //   docker compose exec node node probar-carga-csv.js
 //
-// Carga libros 97899990001… y lectores 99990001…; limpiar-pruebas-api.sql
+// Carga libros 97899990003… y lectores 99990003…; limpiar-pruebas-api.sql
 // los borra para poder repetirla. No toca los datos del proyecto.
 
 const BASE = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
@@ -70,18 +70,18 @@ const motivos = (d) => d.rechazos.map((f) => `${f.linea}: ${f.motivo}`).join(' |
 // Archivos de prueba. El de libros usa finales de línea CRLF, como los guarda Windows.
 const LIBROS = [
   'isbn,titulo,autor,categoria,anio_publicacion,ejemplares_disponibles',
-  '9789999000101,Libro de prueba API uno,Autora Prueba API CSV,Prueba API CSV,2020,2',
-  '9789999000102,Libro de prueba API dos,Autora Prueba API CSV,Prueba API CSV,2021,1',
-  '9789999000103,Libro de prueba API tres,Coautor Prueba API CSV,Prueba API CSV,2019,1',
-  '978999900010,ISBN de doce dígitos,Autora Prueba API CSV,Prueba API CSV,2020,1',
-  '9789999000101,ISBN repetido en el archivo,Autora Prueba API CSV,Prueba API CSV,2020,1',
+  '9789999000301,Libro de prueba API uno,Autora Prueba API CSV,Prueba API CSV,2020,2',
+  '9789999000302,Libro de prueba API dos,Autora Prueba API CSV,Prueba API CSV,2021,1',
+  '9789999000303,Libro de prueba API tres,Coautor Prueba API CSV,Prueba API CSV,2019,1',
+  '978999900030,ISBN de doce dígitos,Autora Prueba API CSV,Prueba API CSV,2020,1',
+  '9789999000301,ISBN repetido en el archivo,Autora Prueba API CSV,Prueba API CSV,2020,1',
 ].join('\r\n') + '\r\n';
 
 const LECTORES = [
   'documento,nombres,apellidos,correo,telefono',
-  '9999000101,Lectora,Prueba API CSV,lectora.api.csv@correo-ejemplo.edu.co,3009990101',
-  '9999000102,Lector,Prueba API CSV,lector.api.csv@correo-ejemplo.edu.co,(300) 999-0102',
-  '9999000101,Repetida,Prueba API CSV,repetida.api.csv@correo-ejemplo.edu.co,3009990103',
+  '9999000301,Lectora,Prueba API CSV,lectora.api.csv@correo-ejemplo.edu.co,3009990101',
+  '9999000302,Lector,Prueba API CSV,lector.api.csv@correo-ejemplo.edu.co,(300) 999-0102',
+  '9999000301,Repetida,Prueba API CSV,repetida.api.csv@correo-ejemplo.edu.co,3009990103',
 ].join('\n') + '\n';
 
 // ---------------------------------------------------------------------
@@ -92,7 +92,7 @@ const L = await login('mariana.gomez@correo-ejemplo.edu.co', '1000000001');
 const U = await login('lucia.mendoza@biblioteca-ejemplo.edu.co', '4000000001');
 const A = await login('jorge.ramirez@biblioteca-ejemplo.edu.co', '3000000001');
 
-const previo = await llamar('GET', '/libros/9789999000101', { token: B });
+const previo = await llamar('GET', '/libros/9789999000301', { token: B });
 if (previo.estado === 200) {
   console.log('\nYa existen los datos de prueba de una corrida anterior. Antes de repetir, correr:');
   console.log('  docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql');
@@ -120,7 +120,7 @@ await prueba('3 válidas y 2 con error (finales CRLF)', 200, 'POST', '/libros/ca
   (d) => (d.cargadas === 3 && d.rechazadas === 2
           && motivos(d) === '5: isbn no tiene 13 dígitos | 6: isbn repetido en el archivo (primera aparición: línea 2)')
          || motivos(d));
-await prueba('el libro cargado está en el catálogo con sus copias', 200, 'GET', '/libros/9789999000101', { token: B },
+await prueba('el libro cargado está en el catálogo con sus copias', 200, 'GET', '/libros/9789999000301', { token: B },
   (d) => (d.ejemplares === 2 && d.autores === 'Autora Prueba API CSV' && d.categoria === 'Prueba Api Csv')
          || JSON.stringify(d));
 await prueba('el mismo archivo otra vez: no duplica', 200, 'POST', '/libros/carga-csv', { token: B, cuerpo: archivoLibros },
@@ -128,7 +128,7 @@ await prueba('el mismo archivo otra vez: no duplica', 200, 'POST', '/libros/carg
           && d.rechazos.filter((f) => f.motivo === 'isbn ya existe en el catálogo').length === 4)
          || motivos(d));
 await prueba('encabezado equivocado', 200, 'POST', '/libros/carga-csv',
-  { token: B, cuerpo: { archivo: 'prueba-api-encabezado.csv', contenido: 'codigo,nombre\n9789999000199,Otro\n' } },
+  { token: B, cuerpo: { archivo: 'prueba-api-encabezado.csv', contenido: 'codigo,nombre\n9789999000399,Otro\n' } },
   (d) => (d.cargadas === 0 && d.rechazos[0]?.motivo.startsWith('encabezado no coincide')) || motivos(d));
 
 titulo('Lectores: cada uno entra con su documento como contraseña inicial');
@@ -137,16 +137,16 @@ await prueba('2 válidos y 1 repetido en el archivo', 200, 'POST', '/lectores/ca
   (d) => (d.cargadas === 2 && d.rechazadas === 1
           && motivos(d) === '4: documento repetido en el archivo (primera aparición: línea 2)')
          || motivos(d));
-await prueba('el teléfono quedó sin separadores', 200, 'GET', '/lectores/9999000102', { token: B },
+await prueba('el teléfono quedó sin separadores', 200, 'GET', '/lectores/9999000302', { token: B },
   (d) => d.telefono === '3009990102' || d.telefono);
 const nuevo = await prueba('el lector cargado inicia sesión con su documento', 200, 'POST', '/login',
-  { cuerpo: { correo: 'lectora.api.csv@correo-ejemplo.edu.co', contrasena: '9999000101' } },
+  { cuerpo: { correo: 'lectora.api.csv@correo-ejemplo.edu.co', contrasena: '9999000301' } },
   (d) => d.perfil === 'lector' || `perfil ${d.perfil}`);
 await prueba('y consulta el catálogo: los 3 libros cargados', 200, 'GET', '/libros?q=prueba%20api%20csv', { token: nuevo?.token },
   (d) => d.length === 3 || `${d.length} libros`);
 await prueba('un correo que ya tiene otra cuenta', 200, 'POST', '/lectores/carga-csv',
   { token: B, cuerpo: { archivo: 'prueba-api-correo.csv',
-    contenido: 'documento,nombres,apellidos,correo,telefono\n9999000103,Otra,Prueba API CSV,mariana.gomez@correo-ejemplo.edu.co,3009990104\n' } },
+    contenido: 'documento,nombres,apellidos,correo,telefono\n9999000303,Otra,Prueba API CSV,mariana.gomez@correo-ejemplo.edu.co,3009990104\n' } },
   (d) => (d.cargadas === 0 && motivos(d) === '2: correo ya registrado por otro usuario') || motivos(d));
 
 console.log(`\n${pasaron} de ${pasaron + fallaron} pruebas dieron el código esperado.`);
