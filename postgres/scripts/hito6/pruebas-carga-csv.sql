@@ -110,6 +110,7 @@ RESET ROLE;
 SELECT archivo, count(*) AS rechazos
 FROM   carga.rechazo_carga
 WHERE  archivo LIKE 'prueba-%'
+  AND  archivo NOT LIKE 'prueba-api-%'   -- los de probar-carga-csv.js no son de esta corrida
 GROUP BY archivo ORDER BY min(id);
 
 ROLLBACK;
