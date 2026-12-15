@@ -23,7 +23,7 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 |---|---|---|---|---|
 | **Hito 2**: esquema, carga desde CSV y los 4 reportes | S14 a S16 | [`postgres/scripts/hito2/`](postgres/scripts/hito2/) (taller S16 en [`taller-S16/`](postgres/scripts/hito2/taller-S16/)) y los CSV en [`postgres/scripts/datos/`](postgres/scripts/datos/) | [`docs/hito2/`](docs/hito2/): mapeo y criterios, evidencias y capturas | Secciones 4 a 9 |
 | **Hito 3**: normalización | S17 a S20 | [`postgres/scripts/hito3/`](postgres/scripts/hito3/) (talleres en [`taller-S18/`](postgres/scripts/hito3/taller-S18/), [`taller-S19/`](postgres/scripts/hito3/taller-S19/) y [`taller-S20/`](postgres/scripts/hito3/taller-S20/)) | [`docs/hito3/`](docs/hito3/): **documento de normalización**, evidencias y talleres S18, S19 y S20 | Secciones 10 a 13 |
-| **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
+| **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/04_programacion.sql`](postgres/init/04_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
 | **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** y evidencias con capturas | Sección 16 |
 | **Hito 6**: integración y sustentación | S28 y S29 | [`postgres/scripts/hito6/`](postgres/scripts/hito6/): pruebas de la carga CSV y preparación de la demo; la carga CSV de la API y la GUI en [`node/proyecto/`](node/proyecto/) | — | Sección 17 |
 | Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 18 |
@@ -72,7 +72,7 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 
 ## 1. Estructura del repositorio
 
-La estructura parte del entorno Docker entregado por el profesor (`entorno-docker`), sin cambios en `docker-compose.yml`. Los scripts siguen dentro de `postgres/scripts/`, porque es la carpeta que Docker ve como `/scripts`; adentro están separados por hito. Los scripts del profesor (`S16-tienda.sql`, `S18-automotriz.sql`, `S19-esquemas.sql`, `S20-rendimiento.sql`, `S21-biblioteca-programable.sql` y `S22-reservas.sql`) están sin cambios. Desde el Hito 5, `docker-compose.yml` es la versión que actualizó el profesor (Node.js 26) y `node/proyecto/` sí se versiona: es la API del grupo.
+La estructura parte del entorno Docker entregado por el profesor (`entorno-docker`). Se conserva su configuración y se establece la zona horaria de PostgreSQL en `America/Bogota`. Los scripts siguen dentro de `postgres/scripts/`, porque es la carpeta que Docker ve como `/scripts`; adentro están separados por hito. Los scripts del profesor (`S16-tienda.sql`, `S18-automotriz.sql`, `S19-esquemas.sql`, `S20-rendimiento.sql`, `S21-biblioteca-programable.sql` y `S22-reservas.sql`) están sin cambios. Desde el Hito 5, `docker-compose.yml` es la versión que actualizó el profesor (Node.js 26) y `node/proyecto/` sí se versiona: es la API del grupo.
 
 ```
 proyecto-biblioteca/
@@ -82,9 +82,10 @@ proyecto-biblioteca/
 │   ├── init/                          ← se ejecuta SOLO, una vez, cuando la base está vacía
 │   │   ├── 01_esquema.sql             ← esquema "biblioteca" (biblioteca-v2 del S11, revisado en el Hito 3)
 │   │   ├── 02_carga.sql               ← esquema "carga": bitácora de rechazos y tablas de paso
-│   │   ├── 03_programacion.sql        ← Hito 4: funciones, procedimientos y trigger (igual a scripts/programacion.sql)
-│   │   ├── 04_objetos_api.sql         ← Hito 5: vistas (reportes y API) y rutinas de la API (igual a scripts/objetos-api.sql)
-│   │   └── 05_roles.sql               ← Hito 5: roles g9_* y permisos (igual a scripts/roles.sql)
+│   │   ├── 03_datos_biblioteca.sql    ← carga automática de libros y lectores iniciales
+│   │   ├── 04_programacion.sql        ← Hito 4: funciones, procedimientos y trigger (igual a scripts/programacion.sql)
+│   │   ├── 05_objetos_api.sql         ← Hito 5: vistas (reportes y API) y rutinas de la API (igual a scripts/objetos-api.sql)
+│   │   └── 06_roles.sql               ← Hito 5: roles g9_* y permisos (igual a scripts/roles.sql)
 │   ├── scripts/                       ← se ejecutan a mano (dentro del contenedor: /scripts)
 │   │   ├── datos/                     ← 4 CSV semilla del curso, el CSV propio del grupo y libros_demo.csv (la demo)
 │   │   ├── programacion.sql           ← HITO 4: funciones, procedimientos y trigger (ruta que pide la entrega)
@@ -165,43 +166,61 @@ proyecto-biblioteca/
 
 ## 2. Cómo levantar el proyecto desde cero
 
-**Requisitos:** Docker Desktop abierto (con "Engine running") y una terminal. Los comandos están escritos para **PowerShell de Windows** y se ejecutan **desde la carpeta del proyecto**, la que contiene `docker-compose.yml`.
+**Requisitos:** Docker instalado y en ejecución, y una terminal. Los comandos están escritos para PowerShell de Windows y se ejecutan desde la carpeta del proyecto, la que contiene `docker-compose.yml`.
 
-**1. Levantar PostgreSQL y pgAdmin.** Con la base vacía, `init/` crea los dos esquemas automáticamente.
+**1. Levantar PostgreSQL y pgAdmin.** En una instalación nueva, con el directorio de datos vacío, PostgreSQL ejecuta automáticamente los seis archivos de `init/`. Se crean los esquemas, se cargan los datos iniciales y se instalan los objetos de programación, API y permisos.
+
 ```powershell
 docker compose up -d postgres pgadmin
 docker compose logs postgres | Select-String "running|COMMIT|ERROR|init process complete"
 ```
-En el log deben aparecer los cinco archivos de `init/`, de `01_esquema.sql` a `05_roles.sql`, cada uno seguido de `COMMIT`.
 
-**2. Hito 2: cargar los datos, en este orden** (primero los archivos limpios, después los que tienen errores):
+En el log deben aparecer los seis archivos de `init/`, desde `01_esquema.sql` hasta `06_roles.sql`, ejecutados en orden.
+
+**2. Hito 2: verificar la carga inicial y probar las validaciones.**
+
+Los datos limpios se cargan automáticamente durante la inicialización:
+
+- 37 libros.
+- 104 ejemplares.
+- 33 autores.
+- 10 categorías.
+- 20 lectores y 20 usuarios con perfil `lector`.
+
+Para probar el rechazo de registros inválidos, ejecutar manualmente los dos archivos con errores:
+
 ```powershell
-docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/carga-libros.sql
 docker compose exec postgres psql -U curso -d curso -v archivo=/scripts/datos/libros_semilla_con_errores.csv -f /scripts/hito2/carga-libros.sql
-docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/carga-lectores.sql
 docker compose exec postgres psql -U curso -d curso -v archivo=/scripts/datos/lectores_semilla_con_errores.csv -f /scripts/hito2/carga-lectores.sql
-docker compose exec postgres psql -U curso -d curso -v archivo=/scripts/datos/libros_propios.csv -f /scripts/hito2/carga-libros.sql
 ```
 
-**3. Hito 2: crear los préstamos de prueba, correr los 4 reportes y verificarlos.** Deben ejecutarse **el mismo día y seguidos**, porque las fechas de los préstamos son relativas a la fecha en que se crean. El contenedor usa la hora UTC: a las 7 p. m. de Colombia ya es el día siguiente para PostgreSQL.
+El archivo `libros_propios.csv` ya se procesa automáticamente durante la inicialización. No es necesario volver a cargarlo manualmente.
+
+**3. Hito 2: crear los préstamos de prueba, correr los 4 reportes y verificarlos.** Deben ejecutarse el mismo día y seguidos, porque las fechas de los préstamos son relativas a la fecha en que se crean. PostgreSQL utiliza la zona horaria `America/Bogota`.
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/datos-prueba.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/reportes.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/verificacion-parte-b.sql
 ```
+
 La verificación debe mostrar `sí` en las 9 filas.
 
 **4. Hito 2: taller S16, Parte A** (esquema de práctica `tienda`, independiente de `biblioteca`):
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/taller-S16/S16-tienda.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/taller-S16/parte-a.sql
 ```
 
 **5. Hito 3.** Una base creada desde cero con `init/` ya nace con el esquema del Hito 3. Una base creada antes se migra con:
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito3/normalizacion.sql
 ```
+
 Los talleres S18 y S19 y el examen del esquema del proyecto (los comandos del S20 están en la sección 12). Los talleres usan sus propios esquemas (`automotriz`, `gimnasio`, `farmacia`, `cursos_libres` y `envios`) y no tocan `biblioteca`. El examen solo lee `biblioteca`; correrlo el mismo día que `datos-prueba.sql`.
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito3/taller-S18/S18-automotriz.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito3/taller-S18/normalizacion.sql
@@ -209,16 +228,19 @@ docker compose exec postgres psql -U curso -d curso -f /scripts/hito3/taller-S19
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito3/parte-b-evidencia.sql
 ```
 
-**6. Hito 4: la lógica en la base de datos** (sección 15). Una base creada desde cero con `init/` ya trae los procedimientos y el trigger (`03_programacion.sql`). En una base creada antes se instalan con el primer comando. Después se crean otra vez los préstamos de prueba (pasan por el trigger), se corre la batería de pruebas y, para la evidencia, la demo. Todo **el mismo día**:
+**6. Hito 4: la lógica en la base de datos** (sección 15). Una base creada desde cero con `init/` ya trae los procedimientos y el trigger (`04_programacion.sql`). En una base creada antes se instalan con el primer comando. Después se crean los préstamos de prueba, se corre la batería de pruebas y, para la evidencia, la demo. Todo el mismo día:
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito2/datos-prueba.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-programacion.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito4/demo-hito4.sql
 ```
+
 Las pruebas y la demo terminan en `ROLLBACK`: no dejan cambios. Los talleres S21 y S22 (esquemas `programable` y `reservas`) están en la sección 14.
 
-**7. Hito 5: roles, API REST y GUI** (sección 16). Una base creada desde cero con `init/` ya trae las vistas y los roles (`04_objetos_api.sql` y `05_roles.sql`). En una base creada antes se instalan con los dos primeros comandos. Después: las cuentas de prueba del administrador y del auditor, la batería de permisos, la API y su colección de pruebas.
+**7. Hito 5: roles, API REST y GUI** (sección 16). Una base creada desde cero con `init/` ya trae las vistas y los roles (`05_objetos_api.sql` y `06_roles.sql`). En una base creada antes se instalan con los dos primeros comandos. Después: las cuentas de prueba del administrador y del auditor, la batería de permisos, la API y su colección de pruebas.
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/objetos-api.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql
@@ -229,32 +251,38 @@ docker compose restart node
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql
 docker compose exec node node probar-api.js
 ```
+
 La batería de permisos muestra 21 `ERROR`, todos esperados. La colección de la API termina en `78 de 78`. La GUI queda en `http://localhost:3000/` y la documentación en `http://localhost:3000/docs`.
 
-**8. Hito 6: la carga CSV desde la aplicación** (sección 17). Una base creada desde cero ya trae las funciones de carga y su permiso (`04_objetos_api.sql` y `05_roles.sql`). En una base creada antes se instalan corriendo otra vez `objetos-api.sql` y `roles.sql` (paso 7) y `docker compose restart node`. Después, las dos baterías de la carga:
+**8. Hito 6: la carga CSV desde la aplicación** (sección 17). Una base creada desde cero ya trae las funciones de carga y su permiso (`05_objetos_api.sql` y `06_roles.sql`). En una base creada antes se instalan corriendo otra vez `objetos-api.sql` y `roles.sql` (paso 7) y `docker compose restart node`. Después, las dos baterías de la carga:
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/pruebas-carga-csv.sql
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql
 docker compose exec node node probar-carga-csv.js
 ```
+
 La primera muestra 4 `ERROR`, todos esperados, y termina en `ROLLBACK`. La segunda termina en `17 de 17`.
 
 **9. Hito 6: preparar la demo en vivo.** Se corre el mismo día de la sustentación, poco antes de empezar, y después de cada ensayo. Borra lo que crea la demo (los libros de prueba, el lector, la cuenta y los rechazos de las cargas hechas desde la aplicación), reactiva lo que se haya dado de baja, vuelve a crear los préstamos de prueba con las fechas de hoy y restablece las cuentas de prueba:
+
 ```powershell
 docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/preparar-demo.sql
 ```
+
 Al final debe mostrar `37 | 104 | 20 | 30 | 10 | 5 | 0`. Las cuentas de los 4 perfiles están en la sección 16.2.
 
 **10. Revisar en pgAdmin:** abrir `http://localhost:5050`, entrar al servidor "Curso - PostgreSQL" (contraseña `curso`) e ir a *Databases → curso → Schemas*.
 
 **Reiniciar la base desde cero.** Hace falta para probar `init/` completo, porque solo corre con la base vacía. **Borra todos los datos.**
+
 ```powershell
 docker compose down
 Remove-Item -Recurse -Force .\postgres\data\pgdata
 docker compose up -d postgres pgadmin
 ```
-En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 
+En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 ## 3. Bitácora
 
 | Fecha | Qué se hizo |
@@ -275,7 +303,7 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 22/11/2026 | **Entrega del Hito 3.** El esquema ya estaba en FNBC (S19). Se aplicaron dos reglas de integridad: el perfil de `lector` y `bibliotecario` amarrado con una FK compuesta, y nombres de categoría y autor únicos sin distinguir mayúsculas. Se actualizó `postgres/init/01_esquema.sql`, se escribió la migración `postgres/scripts/hito3/normalizacion.sql` y se ajustó `carga-libros.sql`. En el Docker del grupo: migración con conteos iguales (21, 20, 1, 10 y 33) y `EXCEPT` en 0, el `init/` probado en la base aparte `prueba_init`, y los reportes del S16 sobre el esquema nuevo con 21, 2, 4 y 5 filas y verificación 9 de 9. Documento: `docs/hito3/hito3-documento-normalizacion.md`. |
 | 24/11/2026 | **Commit de entrega del Hito 3** («Entrega hito 3») en `main`, como lo pidió el profesor, y archivo `.txt` con el link del repositorio subido al campus. |
 | 24/11/2026 | **Taller S22, Parte A (entregado en el campus)** y recorrido de la clase S21. Sobre el esquema `reservas` del profesor: 4 `CHECK`, acciones `ON DELETE`, 2 funciones, 2 procedimientos, 2 triggers (`BEFORE` de validación y `AFTER` con `WHEN`), cierre por conjunto y el reto `EXCLUDE`. Las baterías dieron lo esperado en el Docker del grupo. Scripts en `postgres/scripts/hito4/`; respuestas en `docs/hito4/S22-taller-procedimientos-triggers.md`. |
-| 25/11/2026 | **Hito 4 preparado.** `programacion.sql` (también en `init/03_programacion.sql`): 4 funciones, los procedimientos `registrar_prestamo` y `registrar_devolucion` y el trigger `prestamo_validar`, cada uno amarrado a una regla de las secciones 3.1 y 3.2 del documento del proyecto. `pruebas-programacion.sql`: 23 casos sobre `datos-prueba.sql`, todos con el resultado esperado. `datos-prueba.sql` pasa completo con el trigger activo, los reportes del S16 siguen en 9 de 9 y el `init/` corre limpio en una base vacía. Falta la evidencia (capturas de `demo-hito4.sql`). |
+| 25/11/2026 | **Hito 4 preparado.** `programacion.sql` (también en `init/04_programacion.sql`): 4 funciones, los procedimientos `registrar_prestamo` y `registrar_devolucion` y el trigger `prestamo_validar`, cada uno amarrado a una regla de las secciones 3.1 y 3.2 del documento del proyecto. `pruebas-programacion.sql`: 23 casos sobre `datos-prueba.sql`, todos con el resultado esperado. `datos-prueba.sql` pasa completo con el trigger activo, los reportes del S16 siguen en 9 de 9 y el `init/` corre limpio en una base vacía. Falta la evidencia (capturas de `demo-hito4.sql`). |
 | 30/11/2026 | **Entrega del Hito 4.** En el Docker del grupo: `programacion.sql` instalado, `datos-prueba.sql` con sus 30 préstamos pasando por el trigger, las pruebas con 15 errores (todos esperados) y la base de vuelta en 30, 20, 10 y 5, y el `init/` limpio en `prueba_init`. Las 4 capturas de la demo están en `docs/hito4/hito4-evidencias.md`: el procedimiento registra, el trigger rechaza la mora y el 4.º préstamo, y la devolución pone al día al lector. |
 | 04/12/2026 | **Hito 5, primera versión de los roles** (Giovanny): `roles.sql` con cinco roles `g9_*` sin superusuario, `REVOKE` a `PUBLIC`, los procedimientos del Hito 4 como `SECURITY DEFINER` y `pruebas-permisos.sql`; copia en `init/04_roles.sql`. |
 | 09/12/2026 | **Hito 5 completo.** Matriz de permisos revisada contra la sección 4 del documento del proyecto (`docs/hito5/hito5-matriz-permisos.md`): el bibliotecario ya no ve reportes y gestiona lectores; el administrador solo maneja cuentas de bibliotecario y auditor; el rol del login (`g9_autenticador`) solo lee un hash. `objetos-api.sql` (vistas y rutinas `SECURITY DEFINER`) y `roles.sql` en `init/` como `04_` y `05_`, porque la versión anterior fallaba en una base vacía. API REST en `node/proyecto/` (Express 5.1, un pool por rol, login con bcrypt, OpenAPI en `/docs`), colección `pruebas.http` y `probar-api.js` (78 de 78), GUI de los 4 perfiles y respaldo con `pg_dump`/`pg_restore` comprobado en una base `copia`. Probado en el entorno Docker del curso con Node.js 26 y una base vacía. |
@@ -707,7 +735,7 @@ Una corrida limpia muestra 18 `ERROR`, todos en las pruebas que deben fallar (ca
 
 ## 15. Lógica en la base de datos (Hito 4)
 
-Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql), con el mismo contenido en [`postgres/init/03_programacion.sql`](postgres/init/03_programacion.sql), para que una base nueva nazca con él. Cada objeto tiene arriba un comentario con la regla que implementa. Los objetos viven en el esquema `biblioteca`.
+Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql), con el mismo contenido en [`postgres/init/04_programacion.sql`](postgres/init/04_programacion.sql), para que una base nueva nazca con él. Cada objeto tiene arriba un comentario con la regla que implementa. Los objetos viven en el esquema `biblioteca`.
 
 | Objeto | Tipo | Tabla y evento | Regla que implementa (documento del proyecto) |
 |---|---|---|---|
@@ -738,7 +766,7 @@ Archivo: [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql
 |---|---|
 | Procedimiento almacenado funcional | `registrar_prestamo` y `registrar_devolucion` en `programacion.sql`; sus casos en `pruebas-programacion.sql` |
 | Trigger con propósito real de negocio | `prestamo_validar`: reglas 3.2 del documento del proyecto; no intenta reaccionar al paso del tiempo |
-| `init/` actualizado | `03_programacion.sql`, probado en una base vacía (`prueba_init`) |
+| `init/` actualizado | `04_programacion.sql`, probado en una base vacía (`prueba_init`) |
 | Evidencia de funcionamiento | [`docs/hito4/hito4-evidencias.md`](docs/hito4/hito4-evidencias.md): las 4 capturas de [`demo-hito4.sql`](postgres/scripts/hito4/demo-hito4.sql) en el Docker del grupo (consulta antes, operación y consulta después), la salida completa de las pruebas y la prueba del `init/` |
 
 ---
@@ -762,7 +790,7 @@ La matriz está en [`docs/hito5/hito5-matriz-permisos.md`](docs/hito5/hito5-matr
 Archivos:
 - [`objetos-api.sql`](postgres/scripts/objetos-api.sql): las vistas de los 4 reportes y de la API, y las rutinas `SECURITY DEFINER` (login, historial, libros, lectores, cuentas).
 - [`roles.sql`](postgres/scripts/roles.sql): los roles y la matriz.
-- Los dos van también en `init/` como `04_objetos_api.sql` y `05_roles.sql`, con el mismo contenido.
+- Los dos van también en `init/` como `05_objetos_api.sql` y `06_roles.sql`, con el mismo contenido.
 - [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql): para cada rol, entre 2 y 7 operaciones que deben pasar y que deben fallar, incluido el trigger del Hito 4 disparado por el bibliotecario. Una corrida muestra **21 `ERROR`, todos esperados**: 18 son `permission denied` y 3 son reglas de negocio (la mora, "al menos un autor" y "el administrador no crea administradores").
 
 Dos detalles que se aprendieron aquí:
@@ -873,7 +901,7 @@ Decisiones:
 - **`init/` solo corre con la base vacía.** Primero se copia el esquema a `init/` y **después** se levanta PostgreSQL. Para repetir el arranque, se borra `postgres/data/pgdata`.
 - **Codificación:** PowerShell 5.1 muestra mal las tildes de un archivo UTF-8. Se ven bien con `Get-Content -Encoding UTF8`.
 - **Los CSV no se editan con Excel**, porque los guarda con `;`, ni con comandos de PowerShell, porque mezclar finales de línea LF y CRLF hace fallar el `COPY` completo. Se usa VS Code o el Bloc de notas.
-- **Datos de prueba con fechas relativas:** `datos-prueba.sql` calcula las fechas a partir del día en que se corre. Para que los días de mora de los reportes sean los esperados, se corre **el mismo día** que `reportes.sql`. Ojo: el contenedor usa la hora UTC, así que desde las 7 p. m. de Colombia PostgreSQL ya está en el día siguiente.
+- **Datos de prueba con fechas relativas:** `datos-prueba.sql` calcula las fechas a partir del día en que se corre. Para que los días de mora de los reportes sean los esperados, se corre **el mismo día** que `reportes.sql`. PostgreSQL utiliza la zona horaria `America/Bogota`, por lo que las fechas corresponden al calendario de Colombia.
 - **Un caso de prueba solo prueba algo si puede fallar.** El préstamo que "vence hoy" no se notaba en el reporte 3 porque su lector ya era moroso por otros préstamos: con `<` o con `<=` el reporte salía igual. Se aisló en una lectora sin otros préstamos abiertos, y se comprobó cambiando `<` por `<=` a propósito: la verificación lo detectó.
 - **Paginador de psql:** si aparece `(END)`, se sale con `q`. En consultas sueltas se evita con `-P pager=off`.
 - **pgAdmin no actualiza el árbol solo:** hay que recargar la página. El ícono `>_` abre el *PSQL Tool* (una terminal psql), no hace Refresh.

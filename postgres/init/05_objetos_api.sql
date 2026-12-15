@@ -10,7 +10,7 @@
 -- crea esos objetos; los permisos de cada rol están en roles.sql.
 --
 -- Está en dos lugares, con el MISMO contenido:
---   postgres/init/04_objetos_api.sql   (una base nueva nace con esto)
+--   postgres/init/05_objetos_api.sql   (una base nueva nace con esto)
 --   postgres/scripts/objetos-api.sql   (para correrlo a mano)
 -- En una base que ya existe (PowerShell, desde la carpeta del proyecto),
 -- en este orden: programación del Hito 4, este archivo y luego los roles:
