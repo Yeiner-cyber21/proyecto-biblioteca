@@ -10,10 +10,112 @@
 | **Hito 3** (entregado el 24/11/2026) | Documento de normalización, esquema actualizado en `postgres/init/` y migración `normalizacion.sql`; talleres S18, S19 y S20 (S17 a S20) |
 | **Hito 4** (entregado el 30/11/2026) | Procedimientos `registrar_prestamo` y `registrar_devolucion`, trigger `prestamo_validar` y sus pruebas; talleres S21 y S22 (S21 y S22) |
 | **Hito 5** (entregado; fecha límite 10/12/2026) | Roles de PostgreSQL por perfil, API REST en Node.js con login bcrypt y documentación OpenAPI, colección de pruebas y la GUI de los 4 perfiles; laboratorios S25 y S26 |
-| **Hito 6** (sustentación, S28 y S29) | La GUI de los 4 perfiles, con la carga CSV del bibliotecario; este README como guía de instalación, y la demo en vivo con `preparar-demo.sql` para dejar la base lista |
+| **Hito 6** (sustentado; presentación en `presentacion_final.pdf`) | La GUI de los 4 perfiles, con la carga CSV del bibliotecario; este README como guía de instalación, y la demo en vivo con `preparar-demo.sql` para dejar la base lista |
 | **Motor** | PostgreSQL 16 sobre el entorno Docker del curso (probado en Windows con PowerShell 5.1) |
 
-Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron.
+Este README es la **bitácora del proyecto**. Explica qué se hizo, dónde está cada archivo, cómo levantar todo desde cero y qué decisiones se tomaron. Para correr el proyecto, empezar por el **[Inicio rápido](#inicio-rápido-correr-el-proyecto)**.
+
+## Inicio rápido: correr el proyecto
+
+Todo corre en el entorno Docker del curso. La primera vez que se levanta, la base se crea sola y **importa los datos semilla**; después solo hay que crear los préstamos y las cuentas de prueba y abrir el navegador. Estos pasos se probaron desde una base vacía.
+
+**Requisitos:** Docker Desktop abierto (que diga "Engine running") y Git. Los comandos son de PowerShell de Windows, se corren uno a la vez y en la carpeta del proyecto, la que tiene `docker-compose.yml`.
+
+**1. Descargar el proyecto.**
+```powershell
+git clone https://github.com/Yeiner-cyber21/proyecto-biblioteca.git
+```
+```powershell
+cd proyecto-biblioteca
+```
+
+**2. Levantar PostgreSQL, pgAdmin y la API.**
+```powershell
+docker compose up -d
+```
+Con la base vacía, PostgreSQL ejecuta solo los seis archivos de [`postgres/init/`](postgres/init/), en orden:
+
+| Archivo | Qué hace |
+|---|---|
+| `01_esquema.sql` | Crea el esquema `biblioteca`: 9 tablas con sus restricciones |
+| `02_carga.sql` | Crea el esquema `carga`: tablas de paso y bitácora de rechazos |
+| `03_datos_biblioteca.sql` | **Importa los datos semilla:** `libros_semilla.csv`, `lectores_semilla.csv` y `libros_propios.csv`, con la validación del Hito 2. Quedan 37 libros, 104 ejemplares, 33 autores, 10 categorías y 20 lectores |
+| `04_programacion.sql` | Funciones, procedimientos de préstamo y devolución, y el trigger |
+| `05_objetos_api.sql` | Vistas de los reportes y de la API, y rutinas `SECURITY DEFINER` |
+| `06_roles.sql` | Los 5 roles `g9_*` y sus permisos |
+
+PostgreSQL usa la zona horaria `America/Bogota` (configurada en `docker-compose.yml`). La API espera a que la base esté lista.
+
+**3. Comprobar que todo arrancó.**
+```powershell
+docker compose logs postgres | Select-String "running|COMMIT|ERROR|init process complete"
+```
+Deben salir los seis archivos, de `01_esquema.sql` a `06_roles.sql`, seguidos de `COMMIT`.
+```powershell
+docker compose logs node
+```
+Deben salir los 5 roles con "superusuario: no" y la línea "API en http://localhost:3000". La primera vez la API instala sus dependencias: si la línea no aparece, se espera un minuto y se repite.
+
+**4. Crear los préstamos y las cuentas de prueba.** Crea 30 préstamos con fechas relativas a hoy (20 devueltos, 10 abiertos y 5 en mora) y las cuentas de la bibliotecaria, el administrador y la auditora. Los lectores ya vienen de la carga semilla.
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito6/preparar-demo.sql
+```
+Debe terminar en `37 | 104 | 20 | 30 | 10 | 5 | 0`. Si el proyecto se usa otro día, se vuelve a correr para que la mora sea la esperada.
+
+**5. Abrir el sistema.**
+
+| Qué | Dirección |
+|---|---|
+| La aplicación (GUI de los 4 perfiles) | `http://localhost:3000/` |
+| La documentación OpenAPI de la API | `http://localhost:3000/docs` (carga sus scripts de internet) |
+| pgAdmin | `http://localhost:5050` (servidor "Curso - PostgreSQL", contraseña `curso`) |
+
+Cuentas de prueba (la contraseña inicial es el documento):
+
+| Perfil | Correo | Contraseña |
+|---|---|---|
+| Lector | `mariana.gomez@correo-ejemplo.edu.co` | `1000000001` |
+| Bibliotecario | `andrea.castillo@biblioteca-ejemplo.edu.co` | `2000000001` |
+| Administrador | `jorge.ramirez@biblioteca-ejemplo.edu.co` | `3000000001` |
+| Auditor | `lucia.mendoza@biblioteca-ejemplo.edu.co` | `4000000001` |
+
+**6. Probar la validación de la carga (opcional).** Los CSV con errores del curso no se importan solos: todas sus filas se rechazan y quedan en la bitácora `carga.rechazo_carga` con su motivo (8 de libros y 6 de lectores).
+```powershell
+docker compose exec postgres psql -U curso -d curso -v archivo=/scripts/datos/libros_semilla_con_errores.csv -f /scripts/hito2/carga-libros.sql
+```
+```powershell
+docker compose exec postgres psql -U curso -d curso -v archivo=/scripts/datos/lectores_semilla_con_errores.csv -f /scripts/hito2/carga-lectores.sql
+```
+La misma carga se puede hacer desde la aplicación: con la cuenta del bibliotecario, en **Libros**, el botón **Cargar CSV** y el archivo `postgres\scripts\datos\libros_demo.csv` (4 filas cargadas y 3 rechazadas).
+
+**7. Correr las pruebas (opcional).**
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/hito5/limpiar-pruebas-api.sql
+```
+```powershell
+docker compose exec node node probar-api.js
+```
+```powershell
+docker compose exec node node probar-carga-csv.js
+```
+```powershell
+docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-permisos.sql
+```
+Deben dar 78 de 78, 17 de 17 y 21 `ERROR`, todos anunciados con "debe fallar". Al terminar, `preparar-demo.sql` (paso 4) deja la base como al principio.
+
+**Volver a empezar desde cero** (borra todos los datos; `init/` vuelve a correr completo):
+```powershell
+docker compose down
+```
+```powershell
+Remove-Item -Recurse -Force .\postgres\data\pgdata
+```
+```powershell
+docker compose up -d
+```
+
+El paso a paso de cada hito, con sus scripts y sus resultados esperados, está en la [sección 2](#2-cómo-levantar-el-proyecto-desde-cero). La presentación de la sustentación está en [`presentacion_final.pdf`](presentacion_final.pdf), en la raíz del repositorio.
+
 
 ## Mapa rápido por hito
 
@@ -26,11 +128,13 @@ Cada hito tiene sus scripts en `postgres/scripts/hitoN/` y sus documentos en `do
 | **Hito 4**: procedimiento y trigger | S21 y S22 | [`postgres/scripts/programacion.sql`](postgres/scripts/programacion.sql) y [`pruebas-programacion.sql`](postgres/scripts/pruebas-programacion.sql) (las rutas que pide la entrega); demo y talleres en [`postgres/scripts/hito4/`](postgres/scripts/hito4/) (S21 en [`S21/`](postgres/scripts/hito4/S21/) y taller en [`taller-S22/`](postgres/scripts/hito4/taller-S22/)) y [`postgres/init/04_programacion.sql`](postgres/init/04_programacion.sql) | [`docs/hito4/`](docs/hito4/): respuestas del S22 y evidencias del Hito 4 | Secciones 14 y 15 |
 | **Hito 5**: roles y API REST | S24 a S26 | [`roles.sql`](postgres/scripts/roles.sql), [`pruebas-permisos.sql`](postgres/scripts/pruebas-permisos.sql) y [`objetos-api.sql`](postgres/scripts/objetos-api.sql) en `postgres/scripts/`; ayudas en [`hito5/`](postgres/scripts/hito5/); la API y la GUI en [`node/proyecto/`](node/proyecto/) | [`docs/hito5/`](docs/hito5/): **matriz de permisos** y evidencias con capturas | Sección 16 |
 | **Hito 6**: integración y sustentación | S28 y S29 | [`postgres/scripts/hito6/`](postgres/scripts/hito6/): pruebas de la carga CSV y preparación de la demo; la carga CSV de la API y la GUI en [`node/proyecto/`](node/proyecto/) | — | Sección 17 |
-| Comunes | — | [`postgres/init/`](postgres/init/): el esquema, la lógica, las vistas y los roles, que corren solos con la base vacía | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 18 |
+| Comunes | — | [`postgres/init/`](postgres/init/): el esquema, los datos semilla, la lógica, las vistas y los roles, que corren solos con la base vacía; [`presentacion_final.pdf`](presentacion_final.pdf): la presentación de la sustentación | [`docs/pendientes.md`](docs/pendientes.md) y [`docs/README-entorno-docker.md`](docs/README-entorno-docker.md) | Secciones 1 a 3 y 18 |
 
 ## Contenido
 
 **General**
+- [Inicio rápido: correr el proyecto](#inicio-rápido-correr-el-proyecto)
+
 1. [Estructura del repositorio](#1-estructura-del-repositorio)
 2. [Cómo levantar el proyecto desde cero](#2-cómo-levantar-el-proyecto-desde-cero)
 3. [Bitácora](#3-bitácora)
@@ -76,7 +180,8 @@ La estructura parte del entorno Docker entregado por el profesor (`entorno-docke
 
 ```
 proyecto-biblioteca/
-├── README.md                          ← esta bitácora (empieza con el mapa por hito)
+├── README.md                          ← esta bitácora (empieza con el inicio rápido y el mapa por hito)
+├── presentacion_final.pdf             ← la presentación de la sustentación (Hito 6)
 ├── docker-compose.yml                 ← entorno del curso: PostgreSQL 16 + pgAdmin + Node.js
 ├── postgres/
 │   ├── init/                          ← se ejecuta SOLO, una vez, cuando la base está vacía
@@ -310,6 +415,8 @@ En Linux o Mac, el segundo comando es `rm -rf postgres/data/pgdata`.
 | 09/12/2026 | **Hito 5 corrido en el Docker del grupo.** `objetos-api.sql` y `roles.sql` sobre la base del grupo, la batería de permisos con sus 21 rechazos esperados, la API arrancando con Node.js 26 y los 5 roles, la colección `probar-api.js` con 78 de 78, el respaldo restaurado en `copia` con los mismos conteos y permisos, y las capturas de `/docs` y de la GUI con los 4 perfiles. Todo en `docs/hito5/hito5-evidencias.md`. Se corrigió un detalle de la GUI: al cerrar sesión seguía visible el nombre del usuario. |
 | 09/12/2026 | **Preparación del Hito 6.** `postgres/scripts/hito6/preparar-demo.sql` deja la base lista para la demo en vivo y se puede repetir después de cada ensayo: borra el libro, el lector y la cuenta que crea la demo, reactiva lo dado de baja, vuelve a crear los 30 préstamos de prueba con las fechas del día y restablece las cuentas de prueba (probado: `37 \| 104 \| 20 \| 30 \| 10 \| 5 \| 0`, dos veces seguidas). Se corrigió la palabra "cifrada" en la bitácora: la contraseña se guarda como hash, que es de un solo sentido. |
 | 10/12/2026 | **Hito 6: carga CSV desde la aplicación.** El bibliotecario carga libros y lectores con el botón «Cargar CSV» de la GUI. Funciones `cargar_libros_csv` y `cargar_lectores_csv` (`objetos-api.sql`, sección 8) con las mismas reglas de la carga del Hito 2, permiso solo para `g9_bibliotecario`, rutas `POST /libros/carga-csv` y `POST /lectores/carga-csv`, y dos baterías: `hito6/pruebas-carga-csv.sql` (4 errores esperados) y `probar-carga-csv.js` (17 de 17). Los 5 CSV del curso cargados por la función dan lo mismo que la carga del Hito 2, fila por fila. `probar-api.js` sigue en 78 de 78 y los permisos en 21 rechazos. Archivo de la demo: `datos/libros_demo.csv`. |
+| 15/12/2026 | **Carga inicial automática y hora de Colombia** (Giovanny). Nuevo `postgres/init/03_datos_biblioteca.sql`, que importa los datos semilla al crear la base (`libros_semilla.csv`, `lectores_semilla.csv` y `libros_propios.csv`, con los scripts de carga del Hito 2); los archivos siguientes de `init/` pasan a ser `04_programacion.sql`, `05_objetos_api.sql` y `06_roles.sql`. En `docker-compose.yml`, PostgreSQL usa la zona horaria `America/Bogota`, así que las fechas de los préstamos de prueba ya no cambian de día a las 7 p. m. |
+| 16/12/2026 | **Entrega final.** La presentación de la sustentación en `presentacion_final.pdf` y un "Inicio rápido" al comienzo de este README: levantar el proyecto, la importación de los datos semilla, las cuentas de prueba y las pruebas. Probado desde una base vacía con los cambios del 15/12: los seis archivos de `init/` terminan en `COMMIT`, la carga semilla deja 37 libros, 104 ejemplares y 20 lectores, y siguen en verde los reportes (9 de 9), el Hito 4 (15 errores esperados), los permisos (21), la API (78 de 78) y la carga CSV (17 de 17). |
 
 ---
 
