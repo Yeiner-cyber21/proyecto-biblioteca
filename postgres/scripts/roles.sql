@@ -20,7 +20,7 @@
 -- de variables de entorno, con estas como valor por defecto.
 --
 -- Está en dos lugares, con el MISMO contenido:
---   postgres/init/05_roles.sql   (una base nueva nace con los roles)
+--   postgres/init/06_roles.sql   (una base nueva nace con los roles)
 --   postgres/scripts/roles.sql   (para correrlo a mano)
 -- En una base que ya existe, DESPUÉS de objetos-api.sql:
 --   docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql

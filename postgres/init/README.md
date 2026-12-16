@@ -1,37 +1,59 @@
 # `postgres/init/`
 
-Scripts SQL que PostgreSQL ejecuta automáticamente **una sola vez**, en orden alfabético, cuando se inicializa un volumen de datos vacío (la carpeta `postgres/data/pgdata` no existe).
+Scripts SQL que PostgreSQL ejecuta automáticamente, una sola vez y en orden alfabético, cuando inicializa un directorio de datos vacío (`postgres/data/pgdata`).
 
 ## Orden de ejecución
 
-```text
-01_esquema.sql       -- Esquema "biblioteca": tablas y restricciones (Hito 2, revisado en el Hito 3).
-02_carga.sql         -- Esquema "carga": bitácora de rechazos y tablas de paso de la carga CSV (S14).
-                     -- No carga datos: los datos se cargan después, a mano (README, sección 2).
-03_programacion.sql  -- Funciones, procedimientos y trigger del Hito 4 (igual a scripts/programacion.sql).
-04_objetos_api.sql   -- Hito 5: vistas de los 4 reportes y de la API, y rutinas SECURITY DEFINER
-                     --   (Hito 6: también las funciones de la carga CSV por la API)
-                     -- que usa la API (igual a scripts/objetos-api.sql).
-05_roles.sql         -- Hito 5: roles g9_* y permisos por perfil (igual a scripts/roles.sql).
-```
+    01_esquema.sql          -- Crea el esquema biblioteca, sus tablas y restricciones.
+    02_carga.sql            -- Crea el esquema carga y las tablas de staging y rechazos.
+    03_datos_biblioteca.sql -- Carga automáticamente los libros y lectores iniciales.
+    04_programacion.sql     -- Funciones, procedimientos y trigger del Hito 4.
+    05_objetos_api.sql      -- Vistas, reportes, funciones y rutinas de la API (Hitos 5 y 6).
+    06_roles.sql            -- Roles g9_* y permisos por perfil.
+
+## Carga automática inicial
+
+`03_datos_biblioteca.sql` reutiliza los scripts de carga CSV ubicados en `postgres/scripts/hito2/` y los archivos de datos ubicados en `postgres/scripts/datos/`.
+
+El proceso carga, en este orden:
+
+1. Los 32 libros del archivo `libros_semilla.csv`.
+2. Los 20 lectores del archivo `lectores_semilla.csv`, junto con sus usuarios.
+3. Los 5 libros válidos del archivo `libros_propios.csv`.
+
+Los registros inválidos de `libros_propios.csv` se registran en `carga.rechazo_carga`.
+
+Al terminar, los totales esperados son:
+
+| Tabla | Registros |
+|---|---:|
+| libro | 37 |
+| ejemplar | 104 |
+| autor | 33 |
+| categoria | 10 |
+| lector | 20 |
+| usuario (perfil lector) | 20 |
+
+Los CSV con errores del curso (`libros_semilla_con_errores.csv` y `lectores_semilla_con_errores.csv`) no se ejecutan automáticamente. Se reservan para las pruebas manuales de validación.
+
+Tampoco se crean préstamos automáticamente: `datos-prueba.sql` debe ejecutarse manualmente el día de la sustentación para que las fechas correspondan al día de la demostración.
 
 ## Consideraciones
 
-- Los prefijos numéricos garantizan el orden: cada archivo usa objetos de los anteriores. `05_roles.sql` da permisos sobre las vistas y rutinas de `04_objetos_api.sql`, así que tiene que ir después.
-- Ninguno usa meta-comandos de `psql`, así que también se pueden pegar en el Query Tool de pgAdmin.
+- Los prefijos numéricos garantizan el orden de ejecución. Cada archivo utiliza objetos creados por los anteriores.
+- `03_datos_biblioteca.sql` utiliza meta-comandos de `psql` (`\i`, `\set` y `\echo`), por lo que debe ejecutarse mediante `psql`, no pegándolo directamente en el Query Tool de pgAdmin.
+- Los scripts de programación, objetos de API y roles conservan sus versiones correspondientes en `postgres/scripts/`.
 - La extensión `pgcrypto` se instala desde `01_esquema.sql`.
-- Los roles de la aplicación no son superusuarios ni dueños de las tablas, y tienen contraseñas de desarrollo documentadas en el README principal (sección 16).
-- Los roles son del **servidor**, no de una base: `05_roles.sql` no los borra, los crea si no existen y les quita con `DROP OWNED BY` los permisos que tuvieran en la base donde corre. Por eso se puede correr en una base aparte (`prueba_init`) aunque los roles ya tengan permisos en `curso`.
-- Estos scripts no se ejecutan otra vez cuando el volumen ya contiene datos.
+- Los roles de la aplicación no son superusuarios ni dueños de las tablas. Sus credenciales de desarrollo están documentadas en el README principal (sección 16).
+- Los roles son del servidor, no de una base de datos. `06_roles.sql` crea los roles si no existen y administra sus permisos en la base donde se ejecuta.
+- Estos scripts no vuelven a ejecutarse cuando el directorio de datos ya contiene una base inicializada.
 
 ## Cómo aplicar cambios a una base que ya existe
 
-Se corren a mano las copias de `postgres/scripts/`, en el mismo orden (desde la carpeta del proyecto, en PowerShell):
+Los cambios en los scripts de inicialización no se aplican automáticamente a bases existentes. Para actualizar los objetos de programación, API y roles, se ejecutan manualmente las copias de `postgres/scripts/`:
 
-```powershell
-docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
-docker compose exec postgres psql -U curso -d curso -f /scripts/objetos-api.sql
-docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql
-```
+    docker compose exec postgres psql -U curso -d curso -f /scripts/programacion.sql
+    docker compose exec postgres psql -U curso -d curso -f /scripts/objetos-api.sql
+    docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql
 
-**Importante:** no borres `postgres/data/pgdata` solo para aplicar cambios de roles: perderías los datos cargados.
+**Importante:** no borres `postgres/data/pgdata` para aplicar cambios a una base existente. Perderías los datos almacenados.

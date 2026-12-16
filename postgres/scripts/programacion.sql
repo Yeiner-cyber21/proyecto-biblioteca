@@ -1,5 +1,5 @@
 -- =====================================================================
--- 03_programacion.sql  ·  Hito 4: funciones, procedimientos y trigger
+-- 04_programacion.sql  ·  Hito 4: funciones, procedimientos y trigger
 -- 750006C Bases de Datos · Universidad del Valle · Grupo 9
 -- Integrantes: Eisin Yeiner Tobar Bravo · Giovanny Mora Segura
 --
@@ -8,7 +8,7 @@
 -- (sección 3.1, alcance; sección 3.2, reglas de negocio).
 --
 -- Está en dos lugares, con el MISMO contenido:
---   postgres/init/03_programacion.sql          (una base nueva nace con esto,
+--   postgres/init/04_programacion.sql          (una base nueva nace con esto,
 --                                               después de 01_esquema y 02_carga)
 --   postgres/scripts/programacion.sql          (para correrlo a mano)
 -- En una base que ya existe (PowerShell, desde la carpeta del proyecto):
